@@ -6,7 +6,9 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
-Needs a minor release.
+## 0.2.0
+
+The guidelines can now be installed from PowerShell on Windows.
 
 ### Added
 

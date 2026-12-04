@@ -4,9 +4,9 @@ One set of rules for coding agents, review agents and developers. The rules are 
 a neutral format, and work with any popular coding agent.
 
 !!! note "Status: pilot"
-    Version 0.1.0 covers the base rules for workflow and security, Python and FastAPI, and
-    installs with a Bash script. More languages, frameworks and agents follow; the
-    [project plan](PLAN.md) shows what comes when.
+    Version 0.2.0 covers the base rules for workflow and security, Python and FastAPI, and
+    installs with a Bash or a PowerShell script. More languages, frameworks and agents follow;
+    the [project plan](PLAN.md) shows what comes when.
 
 ## Who this is for
 
