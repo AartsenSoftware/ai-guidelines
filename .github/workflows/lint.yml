@@ -47,10 +47,12 @@ jobs:
           AIG_REQUIRE_SHELLS: ${{ matrix.shells }}
         run: python -m pytest -ra
       - name: Lint the rules
+        if: ${{ !cancelled() }}
         run: aig lint --format github
       # The tests install from a directory on disk. This step downloads a published release, which
       # exercises TLS, the checksum and tar in each PowerShell of this runner.
       - name: Install a published release with PowerShell
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $base = 'https://github.com/AartsenSoftware/ai-guidelines/releases/download/v0.1.0'

@@ -405,25 +405,51 @@ render_block() { # prints the managed block for AGENTS.md
   printf '%s\n' "$END_MARK"
 }
 
+has_crlf() { # $1 = file; does any line end in CR?
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in *"$CR") return 0 ;; esac
+  done < "$1"
+  return 1
+}
+
+# Puts the block into a file: in place of the block that is there, or else at the end.
+# This is done with Bash itself and not with grep and awk: in Git Bash on Windows those
+# drop the CR of a CRLF line ending.
 write_block() { # $1 = file, $2 = file holding the block, $3 = text for a new file
-  local file="$1" block="$2" eol=""
+  local file="$1" block="$2" eol="" line bare text starts=0 ends=0 inside=no bad=no
   if [ ! -f "$file" ]; then
     { if [ -n "$3" ]; then printf '%s\n\n' "$3"; fi; cat "$block"; } > "$file"
     return
   fi
   # A Windows checkout has CRLF line endings; keep whatever the file uses.
-  if grep -q "$CR\$" "$file"; then eol="$CR"; fi
-  awk -v start="$START_MARK" -v end="$END_MARK" -v block="$block" -v eol="$eol" '
-    function emit(   text) { while ((getline text < block) > 0) printf "%s%s\n", text, eol; close(block) }
-    { line = $0; sub(/\r$/, "", line) }
-    line == start { starts++; if (starts == 1) { emit(); inside = 1 } next }
-    line == end { ends++; if (!inside) bad = 1; inside = 0; next }
-    !inside { print }
-    END {
-      if (starts == 0 && ends == 0) { printf "%s\n", eol; emit() }
-      else if (starts != 1 || ends != 1 || inside || bad) exit 3
-    }
-  ' "$file" > "$WORK/merged" || die "$file: the ai-guidelines markers are damaged; repair or remove them"
+  if has_crlf "$file"; then eol="$CR"; fi
+  : > "$WORK/block.eol"
+  while IFS= read -r text || [ -n "$text" ]; do
+    printf '%s%s\n' "$text" "$eol" >> "$WORK/block.eol"
+  done < "$block"
+  {
+    while IFS= read -r line || [ -n "$line" ]; do
+      bare="${line%"$CR"}"
+      if [ "$bare" = "$START_MARK" ]; then
+        starts=$((starts + 1))
+        if [ "$starts" = 1 ]; then cat "$WORK/block.eol"; inside=yes; fi
+      elif [ "$bare" = "$END_MARK" ]; then
+        ends=$((ends + 1))
+        if [ "$inside" = no ]; then bad=yes; fi
+        inside=no
+      elif [ "$inside" = no ]; then
+        printf '%s\n' "$line"
+      fi
+    done < "$file"
+    if [ "$starts" = 0 ] && [ "$ends" = 0 ]; then
+      printf '%s\n' "$eol"
+      cat "$WORK/block.eol"
+    fi
+  } > "$WORK/merged"
+  if [ "$starts$ends" != 00 ] && { [ "$starts$ends" != 11 ] || [ "$inside" = yes ] || [ "$bad" = yes ]; }; then
+    die "$file: the ai-guidelines markers are damaged; repair or remove them"
+  fi
   cat "$WORK/merged" > "$file"
 }
 
@@ -442,7 +468,7 @@ Project-specific instructions go outside the managed block below."
         if [ ! -f CLAUDE.md ]; then
           printf '@AGENTS.md\n' > CLAUDE.md
         elif ! tr -d '\r' < CLAUDE.md | grep -qxF -- "@AGENTS.md"; then
-          if grep -q "$CR\$" CLAUDE.md; then
+          if has_crlf CLAUDE.md; then
             printf '\r\n@AGENTS.md\r\n' >> CLAUDE.md
           else
             printf '\n@AGENTS.md\n' >> CLAUDE.md
