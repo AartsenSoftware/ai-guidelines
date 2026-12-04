@@ -45,7 +45,7 @@ jobs:
         working-directory: tools
         env:
           AIG_REQUIRE_SHELLS: ${{ matrix.shells }}
-        run: python -m pytest -ra
+        run: python -m pytest -ra --durations=0
       - name: Lint the rules
         if: ${{ !cancelled() }}
         run: aig lint --format github
