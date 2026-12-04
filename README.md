@@ -3,8 +3,10 @@
 One set of rules for coding agents, review agents and developers, written once and usable from
 any popular coding agent.
 
-> **Status: pre-release.** The rule format, linter and CI are in place. The rules themselves and
-> the installer arrive with version 0.1.0. See the [project plan](docs/PLAN.md).
+Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
+
+> **Status: pre-release.** The rule format, linter and documentation site are in place. The rules
+> themselves and the installer arrive with version 0.1.0. See the [project plan](docs/PLAN.md).
 
 ## How it works
 
@@ -37,8 +39,9 @@ reports whether the project is up to date.
 |---|---|
 | `rules/` | The rules: `base/`, `languages/`, `frameworks/`, `reference/` |
 | `schema/` | JSON Schema for rule file frontmatter |
-| `tools/` | Linter and coverage matrix (Python) |
-| `docs/` | [Project plan](docs/PLAN.md) and [rule style guide](docs/rule-style-guide.md) |
+| `tools/` | Linter, rule index and site generator (Python) |
+| `docs/` | Pages of the documentation site, including the [project plan](docs/PLAN.md) and the [rule style guide](docs/rule-style-guide.md) |
+| `zensical.toml` | Configuration of the documentation site |
 
 ## Contributing
 

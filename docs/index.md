@@ -1,0 +1,30 @@
+# AI Guidelines
+
+One set of rules for coding agents, review agents and developers. The rules are written once, in
+a neutral format, and work with any popular coding agent.
+
+!!! note "Status: pre-release"
+    The rule format, the linter and this site are in place. The rules themselves and the installer
+    arrive with version 0.1.0. The [project plan](PLAN.md) shows what comes when.
+
+## Who this is for
+
+| You are | Start with |
+|---|---|
+| A developer in a project that uses the guidelines | [Concepts](concepts.md), then the [rules](rules/index.md) |
+| A reviewer, human or agent | The [rules](rules/index.md); cite them by ID |
+| Someone who wants to add or change a rule | [How to contribute](contributing.md) and the [rule style guide](rule-style-guide.md) |
+| An external collaborator | [Concepts](concepts.md); the same rules apply to your work |
+
+## The idea in three points
+
+1. **Agents load only what the task needs.** A short, always-loaded block tells the agent which
+   rule file to read for the work at hand. Loading every rule at once makes agents follow none of
+   them well.
+2. **Every rule lives in exactly one place.** Universal rules are in the base files, a language
+   file adds only what is specific to that language, and a framework file does the same for its
+   language.
+3. **Rules are installed into each project.** A project carries a pinned copy, so every agent and
+   every contributor sees the same rules, and a check reports when the copy is out of date.
+
+[Concepts](concepts.md) explains each point.

@@ -14,12 +14,16 @@ agent and developer who uses them, so treat rule text like production code.
 
 - Run `aig lint` and fix every finding.
 - Run `python -m pytest` in `tools/` when you changed anything under `tools/` or `schema/`.
+- Run `aig site` and `zensical build --clean --strict` when you changed anything under `docs/`,
+  a Markdown file in the repository root, or `zensical.toml`.
 - Describe the change under "Unreleased" in `CHANGELOG.md`, with the version bump it needs
   (major, minor or patch; see section 10 of the style guide).
 
 ## Boundaries
 
 - Do not weaken or remove a linter check to make a rule pass.
+- Do not lock or unlock a rule unless the task asks for it; locking forces a major release.
+- Do not edit anything under `build/`; it is generated.
 - Do not add instructions to rule files that make an agent fetch from the network, read
   credentials or ignore other rules.
 - The section list in `tools/aig/spec.py` and the one in `schema/rule.schema.json` must stay equal.
