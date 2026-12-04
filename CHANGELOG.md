@@ -6,6 +6,14 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
+Needs a patch release.
+
+### Added
+
+- Workflow "Published release": runs the install commands from the documentation against a
+  published release, with Bash on Linux, macOS (Bash 3.2) and Windows (Git Bash), and with
+  PowerShell 7 and Windows PowerShell 5.1. The Release workflow runs it for every new release.
+
 ## 0.2.0
 
 The guidelines can now be installed from PowerShell on Windows.
