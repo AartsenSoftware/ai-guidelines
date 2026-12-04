@@ -7,10 +7,13 @@
 #       Install or update the guidelines. Downloads the release unless --from
 #       names a release directory or archive on disk.
 #
-#   .ai-guidelines/ai-guidelines.sh apply
+#   bash .ai-guidelines/ai-guidelines.sh apply
 #       Re-apply .ai-guidelines/config.yml after editing it. Works offline.
 #
 # Exit codes: 0 done, 1 failure, 2 invalid configuration or override.
+#
+# install.ps1 is the same installer for PowerShell. The two must behave
+# identically; the test suite compares their results.
 #
 # Documentation: https://aartsensoftware.github.io/ai-guidelines/
 
@@ -22,6 +25,7 @@ CONFIG="$TARGET/config.yml"
 START_MARK="<!-- ai-guidelines:start -->"
 END_MARK="<!-- ai-guidelines:end -->"
 TAB="$(printf '\t')"
+CR="$(printf '\r')"
 
 WORK=""
 SRC=""          # directory holding VERSION, router.md and the .tsv tables
@@ -45,7 +49,7 @@ AI Guidelines installer. Run from the root of a project.
       Install or update the guidelines. Downloads the release unless --from
       names a release directory or archive on disk.
 
-  .ai-guidelines/ai-guidelines.sh apply
+  bash .ai-guidelines/ai-guidelines.sh apply
       Re-apply .ai-guidelines/config.yml after editing it. Works offline.
 
 Exit codes: 0 done, 1 failure, 2 invalid configuration or override.
@@ -68,7 +72,8 @@ trim() { printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
 # --- release payload ---------------------------------------------------------
 
 unpack() { # $1 = archive; prints the payload directory
-  tar -xzf "$1" -C "$WORK" || die "could not unpack $1"
+  # The archive goes in through standard input: GNU tar reads the colon of C:/... as a host name.
+  tar -xzf - -C "$WORK" < "$1" || die "could not unpack $1"
   printf '%s' "$WORK/ai-guidelines"
 }
 
@@ -146,7 +151,7 @@ detect() { # prints the ids of the languages and frameworks found in the project
         file="$(project_find "$@" -exec grep -E -i -l -- "$regex" {} + 2>/dev/null || true)"
         if [ -n "$file" ]; then printf '%s\n' "$id"; fi ;;
     esac
-  done < "$SRC/detect.tsv" | sort -u
+  done < "$SRC/detect.tsv" | LC_ALL=C sort -u
 }
 
 # --- configuration -----------------------------------------------------------
@@ -187,6 +192,8 @@ read_config() { # fills CONF_* and $WORK/overrides.tsv from config.yml
 
   while IFS= read -r line || [ -n "$line" ]; do
     number=$((number + 1))
+    # An editor on Windows may have put a byte order mark in front of the first line.
+    if [ "$number" = 1 ]; then line="${line#$'\xef\xbb\xbf'}"; fi
     line="${line%$'\r'}"
     case "$(trim "$line")" in "" | "#"*) continue ;; esac
 
@@ -230,7 +237,9 @@ write_config() { # first installation only
   mkdir -p "$TARGET"
   {
     printf '# AI Guidelines configuration.\n'
-    printf '# After editing this file, run: .ai-guidelines/ai-guidelines.sh apply\n'
+    printf '# After editing this file, apply it:\n'
+    printf '#   bash .ai-guidelines/ai-guidelines.sh apply\n'
+    printf '#   PowerShell: .ai-guidelines/ai-guidelines.ps1 apply\n'
     printf '# Documentation: https://aartsensoftware.github.io/ai-guidelines/\n\n'
     list="$(printf '%s' "$CONF_LANGUAGES" | sed 's/ /, /g')"
     printf 'languages: [%s]\n' "$list"
@@ -340,6 +349,7 @@ validate_overrides() {
 
 copy_release() { # copies the selected rule files and the release tables into the project
   local id path
+  [ -f "$SRC/ai-guidelines.sh" ] || die "$SRC is not a release of the guidelines: ai-guidelines.sh is missing"
   rm -rf "$TARGET/rules" "$TARGET/release"
   mkdir -p "$TARGET/rules" "$TARGET/release"
   for id in $SELECTED; do
@@ -354,15 +364,22 @@ copy_release() { # copies the selected rule files and the release tables into th
   for id in VERSION COMMIT router.md files.tsv detect.tsv rules.tsv; do
     cp "$SRC/$id" "$TARGET/release/$id"
   done
-  [ -f "$SRC/ai-guidelines.sh" ] || die "$SRC is not a release of the guidelines: ai-guidelines.sh is missing"
-  cp "$SRC/ai-guidelines.sh" "$TARGET/ai-guidelines.sh"
-  chmod +x "$TARGET/ai-guidelines.sh"
+  # The script goes in by renaming: Bash may be reading this very file, and would carry on
+  # at the same position in a file that was overwritten in place.
+  cp "$SRC/ai-guidelines.sh" "$TARGET/ai-guidelines.sh.new"
+  chmod +x "$TARGET/ai-guidelines.sh.new"
+  mv -f "$TARGET/ai-guidelines.sh.new" "$TARGET/ai-guidelines.sh"
+  if [ -f "$SRC/ai-guidelines.ps1" ]; then cp "$SRC/ai-guidelines.ps1" "$TARGET/ai-guidelines.ps1"; fi
+  {
+    printf '# Keep the installed files byte-identical on every platform, so their checksums stay valid.\n'
+    printf '* -text\n'
+  } > "$TARGET/.gitattributes"
 }
 
 render_block() { # prints the managed block for AGENTS.md
   local line id rule action with reason
   printf '%s\n' "$START_MARK"
-  printf '<!-- Managed by AI Guidelines. Do not edit this block: change %s and run %s/ai-guidelines.sh apply. -->\n' "$CONFIG" "$TARGET"
+  printf '<!-- Managed by AI Guidelines. Do not edit this block: change %s and apply it with %s/ai-guidelines.sh or .ps1. -->\n' "$CONFIG" "$TARGET"
   while IFS= read -r line || [ -n "$line" ]; do
     case "$line" in
       "{{routes}}")
@@ -389,25 +406,24 @@ render_block() { # prints the managed block for AGENTS.md
 }
 
 write_block() { # $1 = file, $2 = file holding the block, $3 = text for a new file
-  local file="$1" block="$2" starts ends
+  local file="$1" block="$2" eol=""
   if [ ! -f "$file" ]; then
     { if [ -n "$3" ]; then printf '%s\n\n' "$3"; fi; cat "$block"; } > "$file"
     return
   fi
-  starts="$(grep -cxF -- "$START_MARK" "$file" || true)"
-  ends="$(grep -cxF -- "$END_MARK" "$file" || true)"
-  if [ "$starts" = 0 ] && [ "$ends" = 0 ]; then
-    { cat "$file"; printf '\n'; cat "$block"; } > "$WORK/merged"
-  elif [ "$starts" = 1 ] && [ "$ends" = 1 ]; then
-    awk -v start="$START_MARK" -v end="$END_MARK" -v block="$block" '
-      $0 == start { while ((getline text < block) > 0) print text; skipping = 1; next }
-      $0 == end && skipping { skipping = 0; next }
-      !skipping { print }
-      END { if (skipping) exit 3 }
-    ' "$file" > "$WORK/merged" || die "$file: the ai-guidelines markers are damaged; repair or remove them"
-  else
-    die "$file: the ai-guidelines markers are damaged; repair or remove them"
-  fi
+  # A Windows checkout has CRLF line endings; keep whatever the file uses.
+  if grep -q "$CR\$" "$file"; then eol="$CR"; fi
+  awk -v start="$START_MARK" -v end="$END_MARK" -v block="$block" -v eol="$eol" '
+    function emit(   text) { while ((getline text < block) > 0) printf "%s%s\n", text, eol; close(block) }
+    { line = $0; sub(/\r$/, "", line) }
+    line == start { starts++; if (starts == 1) { emit(); inside = 1 } next }
+    line == end { ends++; if (!inside) bad = 1; inside = 0; next }
+    !inside { print }
+    END {
+      if (starts == 0 && ends == 0) { printf "%s\n", eol; emit() }
+      else if (starts != 1 || ends != 1 || inside || bad) exit 3
+    }
+  ' "$file" > "$WORK/merged" || die "$file: the ai-guidelines markers are damaged; repair or remove them"
   cat "$WORK/merged" > "$file"
 }
 
@@ -425,8 +441,12 @@ Project-specific instructions go outside the managed block below."
         # CLAUDE.md, and an import between comment lines is not documented to work.
         if [ ! -f CLAUDE.md ]; then
           printf '@AGENTS.md\n' > CLAUDE.md
-        elif ! grep -qxF -- "@AGENTS.md" CLAUDE.md; then
-          printf '\n@AGENTS.md\n' >> CLAUDE.md
+        elif ! tr -d '\r' < CLAUDE.md | grep -qxF -- "@AGENTS.md"; then
+          if grep -q "$CR\$" CLAUDE.md; then
+            printf '\r\n@AGENTS.md\r\n' >> CLAUDE.md
+          else
+            printf '\n@AGENTS.md\n' >> CLAUDE.md
+          fi
         fi ;;
     esac
   done
@@ -436,7 +456,7 @@ write_lock() {
   local file first=yes
   {
     printf '{\n  "version": "%s",\n  "commit": "%s",\n  "files": {' "$(cat "$SRC/VERSION")" "$(cat "$SRC/COMMIT")"
-    find "$TARGET/rules" "$TARGET/release" "$TARGET/ai-guidelines.sh" -type f | LC_ALL=C sort | while IFS= read -r file; do
+    find "$TARGET/rules" "$TARGET/release" "$TARGET"/ai-guidelines.* -type f | LC_ALL=C sort | while IFS= read -r file; do
       if [ "$first" = yes ]; then first=no; else printf ','; fi
       printf '\n    "%s": "%s"' "${file#"$TARGET"/}" "$(sha256 "$file")"
     done

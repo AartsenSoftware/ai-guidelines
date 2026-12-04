@@ -28,10 +28,12 @@ python -m venv .venv
 python -m pip install -e "tools[dev]"
 
 aig lint                          # every file under rules/
-cd tools && python -m pytest      # the linter's own tests
+cd tools && python -m pytest      # the tooling and the installers
 ```
 
-The same checks run on every pull request.
+The same checks run on every pull request, on Linux and on Windows. The installer tests run
+`install.sh` under Bash and `install.ps1` under PowerShell, and skip the ones your machine does
+not have. The two installers must give the same result, so change them together.
 
 To preview the documentation site after changing a page:
 

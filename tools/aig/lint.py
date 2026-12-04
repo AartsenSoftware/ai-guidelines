@@ -81,6 +81,7 @@ def lint(repo: Path) -> Result:
         findings += _check_budget(doc)
         if doc.kind == RULE:
             findings += _check_frontmatter(doc, validator)
+            findings += _check_detect(doc)
             findings += _check_structure(doc)
 
     rule_docs = [d for d in documents if d.kind == RULE and not d.decode_error]
@@ -193,6 +194,33 @@ def _check_frontmatter(doc: Document, validator: Draft202012Validator) -> list[F
         Finding(doc.rel, 1, "E002", _schema_message(error, doc.meta.get("dimension")))
         for error in validator.iter_errors(doc.meta)
     ]
+
+
+# Regular-expression syntax that `grep -E` (install.sh) and .NET (install.ps1) read differently, or
+# that only one of them knows: POSIX classes, letter escapes such as \d, groups that start with
+# `(?`, and a quantifier that follows another one.
+_UNPORTABLE = re.compile(r"\[[:.=]|\\[A-Za-z0-9<>]|\(\?|[*+?}][*+?]")
+
+
+def _check_detect(doc: Document) -> list[Finding]:
+    """E006: a `detect` pattern must mean the same to both installers."""
+    detect = (doc.meta or {}).get("detect")
+    entries = detect.get("contains") if isinstance(detect, dict) else None
+    findings = []
+    for entry in entries if isinstance(entries, list) else []:
+        pattern = entry.get("pattern") if isinstance(entry, dict) else None
+        found = _UNPORTABLE.search(pattern) if isinstance(pattern, str) else None
+        if found:
+            findings.append(
+                Finding(
+                    doc.rel,
+                    1,
+                    "E006",
+                    f"detect pattern `{pattern}` uses `{found[0]}`, which Bash and PowerShell read differently; "
+                    "keep to plain text, `.`, `[a-z]`, `*`, `+`, `?`, `|`, `(...)`, `^` and `$`",
+                )
+            )
+    return findings
 
 
 def _check_structure(doc: Document) -> list[Finding]:

@@ -16,9 +16,15 @@ Run this in the root of a project:
 curl -fsSL https://github.com/AartsenSoftware/ai-guidelines/releases/latest/download/install.sh | bash
 ```
 
+Or in PowerShell on Windows, from version 0.2.0:
+
+```powershell
+irm https://github.com/AartsenSoftware/ai-guidelines/releases/latest/download/install.ps1 | iex
+```
+
 The installer detects the project's languages and frameworks, copies the matching rules into
 `.ai-guidelines/` and writes a short routing block into `AGENTS.md`. Add `-s -- --agents claude`
-after `bash` to set up Claude Code as well. Details are in
+after `bash` to set up Claude Code as well. Options for PowerShell and all other details are in
 [Get started](https://aartsensoftware.github.io/ai-guidelines/get-started/).
 
 ## How it works
@@ -52,7 +58,7 @@ reports whether the project is up to date.
 |---|---|
 | `rules/` | The rules: `base/`, `languages/`, `frameworks/`, `reference/` |
 | `schema/` | JSON Schema for rule file frontmatter |
-| `install.sh` | The installer |
+| `install.sh`, `install.ps1` | The installer, for Bash and for PowerShell; the two give the same result |
 | `tools/` | Linter, release build and site generator (Python) |
 | `tests/fixtures/` | Sample projects the installer is tested against |
 | `docs/` | Pages of the documentation site, including the [project plan](docs/PLAN.md) and the [rule style guide](docs/rule-style-guide.md) |

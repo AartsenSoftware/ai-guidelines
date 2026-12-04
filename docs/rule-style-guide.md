@@ -103,8 +103,11 @@ its `globs`.
 | `src/app/settings.py` (with a slash) | That path from the root of the project |
 
 The installer skips `.git`, dependency folders such as `node_modules` and `.venv`, and build
-output. A `contains` pattern is an extended regular expression, matched without regard to case;
-keep it simple, because it has to mean the same in Bash and in PowerShell.
+output. A `contains` pattern is an extended regular expression, matched line by line without
+regard to case. It has to mean the same to `grep -E` in the Bash installer and to .NET in the
+PowerShell installer, so keep to plain text, `.`, `[a-z]`, `*`, `+`, `?`, `|`, `(...)`, `^` and
+`$`. The linter refuses POSIX classes such as `[[:space:]]`, letter escapes such as `\d`, groups
+that start with `(?` and a quantifier that follows another one (E006).
 
 ## 4. IDs
 
@@ -276,6 +279,7 @@ aig release                             # build the release payload in dist/rele
 | E003 | File ID used twice, or a framework ID that ends in a section code |
 | E004 | `extends` names a missing file, forms a circle, or does not match the framework ID |
 | E005 | The `# ` heading is missing, repeated, or differs from `title` |
+| E006 | A `detect` pattern uses syntax that the Bash and the PowerShell installer read differently |
 | E010 | A list item is not a rule in the standard form |
 | E011 | Rule ID does not match its file or section |
 | E012 | Rule ID used twice |

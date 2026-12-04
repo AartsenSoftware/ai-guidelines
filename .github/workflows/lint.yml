@@ -10,8 +10,17 @@ permissions:
 
 jobs:
   rules:
-    name: Rules and tooling
-    runs-on: ubuntu-latest
+    name: Rules and tooling (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # shells: the installers the tests must run here, and may not skip.
+          - os: ubuntu-latest
+            shells: bash,pwsh
+          - os: windows-latest
+            shells: bash,pwsh,powershell
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,10 +30,43 @@ jobs:
           python-version: "3.14"
       - name: Install tooling
         run: python -m pip install -e "tools[dev]"
-      - name: Check the installer
+      - name: Check the Bash installer
+        if: runner.os == 'Linux'
         run: shellcheck install.sh
-      - name: Test the tooling and the installer
+      - name: Check the PowerShell installer
+        shell: pwsh
+        run: |
+          $findings = @(Invoke-ScriptAnalyzer -Path install.ps1 -Severity Warning, Error)
+          foreach ($finding in $findings) {
+            Write-Output "::error file=install.ps1,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
+          }
+          if ($findings.Count -gt 0) { exit 1 }
+      - name: Test the tooling and the installers
         working-directory: tools
-        run: python -m pytest
+        env:
+          AIG_REQUIRE_SHELLS: ${{ matrix.shells }}
+        run: python -m pytest -ra
       - name: Lint the rules
         run: aig lint --format github
+      # The tests install from a directory on disk. This step downloads a published release, which
+      # exercises TLS, the checksum and tar in each PowerShell of this runner.
+      - name: Install a published release with PowerShell
+        shell: pwsh
+        run: |
+          $base = 'https://github.com/AartsenSoftware/ai-guidelines/releases/download/v0.1.0'
+          $shells = @('pwsh')
+          if ($IsWindows) { $shells += 'powershell' }
+          foreach ($shell in $shells) {
+            $project = Join-Path $env:RUNNER_TEMP "published-$shell"
+            Copy-Item -Recurse tests/fixtures/python-fastapi $project
+            Push-Location $project
+            & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $env:GITHUB_WORKSPACE 'install.ps1') --version 0.1.0 --agents claude
+            if ($LASTEXITCODE -ne 0) { throw "${shell}: the installer ended with exit code $LASTEXITCODE" }
+            foreach ($file in 'AGENTS.md', 'CLAUDE.md', '.ai-guidelines/lock.json', '.ai-guidelines/rules/frameworks/python/fastapi.md') {
+              if (-not (Test-Path $file)) { throw "${shell}: $file was not written" }
+            }
+            Pop-Location
+            # The documentation tells users to pipe the installer into iex, which needs text.
+            $kind = & $shell -NoProfile -Command "(Invoke-RestMethod '$base/install.sh').GetType().FullName"
+            if ($kind -ne 'System.String') { throw "${shell}: Invoke-RestMethod returned $kind for a release asset, not text" }
+          }
