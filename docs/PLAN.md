@@ -1,6 +1,7 @@
 # AI Guidelines – project plan
 
-Status: **approved on 2026-12-04**
+Status: **approved on 2026-12-04.** Amendments for the documentation site and for project
+overrides are proposed and await approval.
 
 This repository is the single source of AI guidelines for the organisation. Coding agents, review
 agents, developers and external collaborators all work from the same rules. The repository is
@@ -12,6 +13,8 @@ public.
 - Agents load only the rules that matter for the task at hand (progressive disclosure).
 - No rule is stated twice, and no common scenario is left uncovered (MECE).
 - Any project can install the rules with one command and can tell whether it is up to date.
+- A project can adapt rules that do not fit it, except the rules marked as locked.
+- People can read and understand the guidelines on a documentation site, without an agent.
 - Nothing on the consumer side depends on GitHub, so contributors on other git hosts can use it.
 
 ## 2. Design
@@ -20,7 +23,7 @@ public.
 
 | Tier | Content | Loaded | Budget |
 |---|---|---|---|
-| 0 – Router | A managed block in `AGENTS.md`: the non-negotiable rules, the installed version, and a routing table ("before editing `*.py`, read …") | Always | ~50 lines |
+| 0 – Router | A managed block in `AGENTS.md`: the non-negotiable rules, the installed version, the project's overrides, and a routing table ("before editing `*.py`, read …") | Always | ~50 lines |
 | 1 – Rules | Base category files, language files, framework files | When the task type, file type or framework matches | ~150 lines per file |
 | 2 – Reference | Examples, rationale and deep dives, linked from individual rules | Only when the agent needs them | No limit |
 
@@ -44,14 +47,17 @@ rules live only in the JavaScript file.
 **Mechanics**
 
 - **Rule IDs.** Every rule has a stable ID: `BASE-SEC-003`, `PY-ERR-001`, `PY-DJANGO-002`. Review
-  agents cite them; projects waive them.
-- **Fixed sections.** Every language file uses the same sections: tooling and formatting, naming,
-  types, error handling, testing, dependencies, security, performance, concurrency. A section holds
-  only what is specific to that language and links to the base rule it specialises. An empty
-  section says "base rules apply".
-- **Keywords.** Rules use RFC 2119 keywords (`must`, `should`, `may`).
-- **Precedence.** Framework overrides language overrides base for `should` rules. A base `must`
-  rule cannot be overridden downstream; a project can only waive it with a recorded reason.
+  agents cite them; projects override them by ID.
+- **Fixed sections.** Every language file uses the same eleven sections: tooling and formatting,
+  naming, structure and idioms, types, error handling, testing, dependencies, documentation,
+  security, performance, concurrency. A section holds only what is specific to that language and
+  refers to the base rule it specialises. A section with nothing to add is not written out; it is
+  listed in the file's `no-additions` field, which records that it was considered and keeps the
+  file short.
+- **Keywords.** Rules use RFC 2119 keywords (`must`, `should`, `may`). A `must` rule can also be
+  marked `locked`; see 2.3.
+- **Precedence inside this repository.** Framework overrides language overrides base for `should`
+  and `may` rules. A `must` rule cannot be contradicted by a more specific file.
 - **Frontmatter.** Each rule file declares its metadata, so the dimension never depends on the
   folder a file sits in:
 
@@ -60,15 +66,33 @@ rules live only in the JavaScript file.
   id: PY
   dimension: language
   title: Python
-  extends: [BASE]
   globs: ["**/*.py"]
-  detect: ["pyproject.toml", "requirements.txt", "setup.py"]
+  detect:
+    files: ["pyproject.toml", "requirements*.txt", "setup.py"]
+  no-additions: [CONC]
   ---
   ```
 
+  The full format is in [`rule-style-guide.md`](rule-style-guide.md).
+
 - **CI checks.** Schema validation, unique IDs, valid `extends` references, near-duplicate
-  detection across files, size budgets, link checks, and a generated coverage matrix (section ×
-  language) that shows gaps.
+  detection across files, size budgets, link checks, a scan for invisible characters, and a
+  generated coverage matrix (section × language) that shows gaps.
+
+### 2.3 How binding a rule is
+
+| Rule | Deviate in a single change | Override for the whole project |
+|---|---|---|
+| `may`, `should` | Yes, with the reason stated in the change | Yes, with a recorded reason |
+| `must` | No | Yes, with a recorded reason |
+| `must`, locked | No | Never |
+
+- **Locked rules.** A rule is locked in its own line: `- **BASE-SEC-001** (must, locked): …`. Only
+  `must` rules can be locked. Maintainers decide per rule; security rules and the rules distilled
+  into the router are the expected candidates.
+- **Changing the lock.** Locking an existing rule tightens it, so it needs a major release.
+  Unlocking a rule is a minor release.
+- **Overrides** are described in 4.3.
 
 ## 3. Folder layout
 
@@ -79,6 +103,7 @@ ai-guidelines/
 ├── README.md  LICENSE  CONTRIBUTING.md  SECURITY.md  CODEOWNERS
 ├── VERSION  CHANGELOG.md  releases.json
 ├── AGENTS.md                    # this repository follows its own rules
+├── mkdocs.yml                   # documentation site configuration
 ├── rules/
 │   ├── router.md                # tier 0 template
 │   ├── base/
@@ -97,11 +122,11 @@ ai-guidelines/
 │   └── reference/               # tier 2, mirrors the structure above
 ├── schema/rule.schema.json
 ├── adapters/                    # templates per agent format
-├── tools/                       # Python: linter, generator, coverage matrix
+├── tools/                       # Python: linter, generators, coverage matrix
 ├── install.sh  install.ps1
 ├── tests/                       # fixture projects per language
-├── docs/                        # this plan, rule style guide, governance, adoption guide
-└── .github/workflows/           # lint, release, reusable check workflow
+├── docs/                        # sources of the documentation site, including this plan
+└── .github/workflows/           # lint, documentation site, release, reusable check workflow
 ```
 
 ### 3.2 A project after installation
@@ -111,7 +136,7 @@ project/
 ├── AGENTS.md                    # managed block (router) + the project's own content
 ├── CLAUDE.md                    # imports AGENTS.md, only if Claude Code is selected
 ├── .ai-guidelines/
-│   ├── config.yml               # languages, frameworks, agents, waivers
+│   ├── config.yml               # languages, frameworks, agents, overrides
 │   ├── lock.json                # version, commit SHA, file hashes
 │   ├── ai-guidelines.sh / .ps1  # check and update commands
 │   └── rules/                   # vendored copy of the selected rules
@@ -148,8 +173,6 @@ instructions. Generated files carry a "do not edit" header and are hash-checked.
   `check` warns when a language appears that has no rules installed.
 - **Commands.** `install`, `update` and `check`. `update` always downloads the installer of the
   release it is moving to, so an old installation can jump any distance.
-- **Waivers.** A project waives a rule in `config.yml` with the rule ID and a reason. The router
-  lists active waivers so agents and reviewers see them.
 
 ### 4.1 Agents in the first release
 
@@ -168,11 +191,39 @@ current vendor documentation before its adapter is built.
 - The scripts need only a shell and HTTPS access to this public repository.
 - The `check` command is vendored into the project, so it is always available.
 - An optional pre-push hook runs `check` for contributors who have no CI integration.
-- `check` is a plain script with exit codes, so any CI system can call it. The adoption guide
+- `check` is a plain script with exit codes, so any CI system can call it. The documentation site
   gives an example for GitLab CI, Azure Pipelines and Jenkins.
 - For work that reaches the organisation's GitHub repositories through a mirror, the check
   workflow runs on `push` as well as on pull requests. On a mirrored push it reports afterwards;
   it cannot block the push.
+
+### 4.3 Project overrides
+
+A project records its overrides in `.ai-guidelines/config.yml`:
+
+```yaml
+overrides:
+  - rule: PY-TOOL-002
+    action: replace
+    with: Use a line length of 120 characters.
+    reason: The existing code base is formatted at 120.
+  - rule: JS-DOC-001
+    action: waive
+    reason: Generated client code; it is documented at its source.
+```
+
+- **Two actions.** `waive` switches a rule off for the project. `replace` substitutes the
+  project's own text; the rule keeps its ID.
+- **A reason is required.** It tells reviewers and later maintainers why the project deviates.
+- **Vendored rule files stay untouched.** The installer writes the active overrides into the
+  router block instead, one line each, so every agent sees them on every task.
+- **Locked rules are refused.** Each release ships an index of all rules with their level and
+  lock. The installer and `check` use it to reject an override that names a locked rule, names a
+  rule that does not exist, or gives no reason.
+- **Overrides are reviewed like code.** They live in a file in the project, so they appear in pull
+  requests. A project can require specific reviewers for that file through CODEOWNERS.
+- **Overrides are visible centrally.** The adoption overview lists them per project, which shows
+  maintainers the rules that are overridden often and may need to change.
 
 ## 5. Versioning and update checks
 
@@ -182,8 +233,8 @@ Semantic version numbers, where the major number means "mandatory".
 
 | Bump | Meaning | Example |
 |---|---|---|
-| Major | Every project must update | A new or tightened `must` rule; a harmful rule removed; a fix to `check` itself |
-| Minor | New or changed content that can wait | A new framework file; new `should` rules; a new language; a non-urgent restructuring |
+| Major | Every project must update | A new or tightened `must` rule; a rule newly locked; a harmful rule removed; a fix to `check` itself |
+| Minor | New or changed content that can wait | A new framework file; new `should` rules; a new language; a rule unlocked; a non-urgent restructuring |
 | Patch | Same rules, better wording | A rule rephrased; a typo fixed; a clearer example |
 
 Release rhythm: mandatory changes are collected into a scheduled major release (for example once
@@ -202,31 +253,61 @@ major release, its date, grace period and reason.
 | Behind on major, inside the grace period | Warning, with the date enforcement starts | 0 |
 | Behind on major, grace period over | Error, with the reason and the update command | 1 |
 | Vendored rule files edited locally | Error | 2 |
+| An override of a locked rule, of a rule that does not exist, or without a reason | Error | 2 |
 | Public repository unreachable | Warning ("could not check") | 0 |
 
 - **Grace period.** 7 days by default, set per major release, 0 for urgent releases.
-- **Pilot versions.** While the project is on 0.x, `check` only warns. Enforcement starts at 1.0.0.
+- **Pilot versions.** While the project is on 0.x, `check` only warns about versions. Enforcement
+  starts at 1.0.0. Invalid overrides are an error from the first release.
 
 ### 5.3 Automation on GitHub
 
 A reusable workflow runs `check` on pull requests and pushes. A weekly job opens an update pull
 request that includes the changelog excerpt.
 
-## 6. Phases
+## 6. Documentation site
 
-| Phase | Deliverables | Done when |
-|---|---|---|
-| 0 – Decisions | Section 8 of this plan | The plan is approved |
-| 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI |
-| 2 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP, release 0.1.0 | One pilot project is installed and two agents demonstrably load the right files |
-| 3 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean |
-| 4 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project |
-| 5 – Versioning | `releases.json`, release workflow, `check` and `update`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update |
-| 6 – Hardening | Load tests per agent, supply-chain controls, public-readiness review | See section 7; no open findings |
-| 7 – Launch | Release 1.0.0, adoption guide, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x |
-| 8 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview | Ongoing |
+A site for people: what the guidelines are, how to adopt them and how to change them.
 
-## 7. Security
+- **Tooling.** MkDocs, built from `docs/` and published on GitHub Pages.
+- **Rule reference is generated.** The pages that list the rules are produced from `rules/` during
+  the build, so the site cannot drift from what agents load. Each rule shows its ID, level, lock
+  and a link to its reference material.
+- **Build check.** Every pull request builds the site in strict mode, so a broken link or missing
+  page fails the check.
+- **Deployment.** The site is deployed from `main`. Deployment is switched on when the repository
+  goes public, because a Pages site is publicly readable even while its repository is private.
+- **One version.** The site describes the latest release.
+
+| Section | Content |
+|---|---|
+| Home | What this is and who it is for |
+| Concepts | Progressive disclosure, the three dimensions, rule IDs, levels and locked rules |
+| Get started | Install into a project, update, `check`, use in CI on GitHub and on other hosts |
+| Customise | Overrides: what can be overridden, how, and what is refused |
+| Rules | Browsable reference of every rule, generated from `rules/` |
+| Contribute | Rule style guide, proposing a change, versions and the changelog |
+| Project | This plan, the changelog, security reporting |
+
+## 7. Phases
+
+| Phase | Deliverables | Done when | Status |
+|---|---|---|---|
+| 0 – Decisions | The decisions section of this plan | The plan is approved | Done |
+| 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
+| 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; MkDocs skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | |
+| 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | |
+| 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | |
+| 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
+| 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
+| 7 – Hardening | Load tests per agent, supply-chain controls, public-readiness review | See the security section; no open findings | |
+| 8 – Launch | Release 1.0.0, repository public, documentation site deployed, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
+| 9 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview including overrides per project | Ongoing | |
+
+From Phase 3 on, a phase is done only when its pages on the documentation site are written: Get
+started and Customise in Phase 3, the update and CI pages in Phase 6.
+
+## 8. Security
 
 The rule files become instructions for every agent in the organisation, which makes this
 repository a prompt-injection target.
@@ -236,14 +317,16 @@ repository a prompt-injection target.
 - Consumers pin a version and a commit SHA in `lock.json`.
 - CI scans rule files for hidden Unicode and for instructions that do not belong in a rule
   (network calls, credential access, attempts to disable other rules).
+- Locked rules cannot be overridden by a project; the installer and `check` both refuse it.
 - A review before going public confirms the repository holds no internal hostnames, names or
   secrets.
 
-## 8. Decisions
+## 9. Decisions
 
 | Topic | Decision |
 |---|---|
 | Repository | `AartsenSoftware/ai-guidelines`, public |
+| Copyright holder | Aartsen |
 | Licence | MIT for scripts, CC BY 4.0 for rule text |
 | Languages | Python, JavaScript, TypeScript, Go, C#, Rust, PHP, PowerShell, Bash, HTML, CSS |
 | Installer | Adapters built at release time; `install.sh` and `install.ps1` with no runtime dependency |
@@ -254,10 +337,14 @@ repository a prompt-injection target.
 | Versioning | Semantic versions with major = mandatory; scheduled majors |
 | Staleness | Always warn when behind; error when behind on major after the grace period |
 | Pilot versions | 0.x only warns |
+| Documentation site | MkDocs on GitHub Pages, with the rule reference generated from `rules/` |
+| Project overrides | Any rule can be waived or replaced with a recorded reason, except locked rules |
 
-## 9. Parked for later discussion
+## 10. Parked for later discussion
 
 - **Non-language technologies.** Dockerfile, SQL, Terraform, Kubernetes YAML and CI pipelines are
   Dimension 2 entries and are out of scope for the first release. Open question: do they live in
   `rules/languages/` or in a folder of their own?
 - **More agents.** Native adapters for Windsurf and Cline.
+- **Finer overrides.** Overrides limited to part of a project (by path) or with an expiry date.
+- **Versioned documentation.** A site that shows the rules of older releases next to the latest.

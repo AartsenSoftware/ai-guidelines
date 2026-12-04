@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AartsenSoftware/ai-guidelines/main/schema/rule.schema.json",
+  "title": "AI Guidelines rule file frontmatter",
+  "description": "Metadata at the top of every tier 1 rule file. See docs/rule-style-guide.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "dimension", "title"],
+  "properties": {
+    "id": {
+      "description": "Prefix of every rule ID in the file. BASE-<CATEGORY> for base, <LANG> for a language, <LANG>-<FRAMEWORK> for a framework.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*(-[A-Z][A-Z0-9]*)?$"
+    },
+    "dimension": {
+      "description": "Which MECE dimension the file belongs to. Independent of the folder the file is in.",
+      "enum": ["base", "language", "framework"]
+    },
+    "title": {
+      "description": "Human-readable name. Must equal the H1 heading of the file.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "load-when": {
+      "description": "Base files only. The kind of task that makes an agent load this file, as shown in the router.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "extends": {
+      "description": "IDs of the language files this file builds on. Every file builds on base implicitly.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*$" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "globs": {
+      "description": "File patterns. Touching a matching file makes an agent load this file.",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "detect": {
+      "description": "How the installer decides that a project uses this language or framework. Any single match is enough. A language without this field is detected through its globs.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "files": {
+          "description": "File patterns; detected when any matching file exists.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "contains": {
+          "description": "Detected when the file exists and a line matches the regular expression.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file", "pattern"],
+            "properties": {
+              "file": { "type": "string", "minLength": 1 },
+              "pattern": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    "no-additions": {
+      "description": "Language files only. Sections for which this language adds nothing to the rules it builds on.",
+      "type": "array",
+      "items": {
+        "enum": ["TOOL", "NAME", "STRUCT", "TYPE", "ERR", "TEST", "DEP", "DOC", "SEC", "PERF", "CONC"]
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "dimension": { "const": "base" } }, "required": ["dimension"] },
+      "then": {
+        "required": ["load-when"],
+        "properties": {
+          "id": { "pattern": "^BASE-[A-Z][A-Z0-9]*$" },
+          "extends": false,
+          "globs": false,
+          "detect": false,
+          "no-additions": false
+        }
+      }
+    },
+    {
+      "if": { "properties": { "dimension": { "const": "language" } }, "required": ["dimension"] },
+      "then": {
+        "required": ["globs"],
+        "properties": {
+          "id": { "pattern": "^[A-Z][A-Z0-9]*$", "not": { "const": "BASE" } },
+          "load-when": false
+        }
+      }
+    },
+    {
+      "if": { "properties": { "dimension": { "const": "framework" } }, "required": ["dimension"] },
+      "then": {
+        "required": ["extends", "globs", "detect"],
+        "properties": {
+          "id": { "pattern": "^[A-Z][A-Z0-9]*-[A-Z][A-Z0-9]*$", "not": { "pattern": "^BASE-" } },
+          "load-when": false,
+          "no-additions": false
+        }
+      }
+    }
+  ]
+}
