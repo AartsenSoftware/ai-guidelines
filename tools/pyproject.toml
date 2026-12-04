@@ -14,6 +14,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# Pinned: Zensical is still 0.x and its behaviour may change between releases.
+docs = ["zensical==0.1.5"]
 
 [project.scripts]
 aig = "aig.cli:main"

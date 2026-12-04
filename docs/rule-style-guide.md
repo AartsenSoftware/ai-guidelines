@@ -159,13 +159,24 @@ A rule is one list item:
 A rule may continue on following lines indented by two spaces. Tier 1 files contain no other list
 items.
 
+A rule that no project may override is marked as locked:
+
+```markdown
+- **BASE-SEC-001** (must, locked): Keep secrets out of source control.
+```
+
 ### 6.1 Levels
 
-| Level | Meaning |
-|---|---|
-| `must` | Required. A deviation needs a recorded waiver in the project. |
-| `should` | Expected. Deviate when there is a reason, and say why in the change. |
-| `may` | Permitted. Use it to settle a recurring question. |
+| Level | Meaning | Deviate in a single change | Override for the whole project |
+|---|---|---|---|
+| `may` | Permitted. Use it to settle a recurring question. | Yes | Yes, with a recorded reason |
+| `should` | Expected. | Yes, with the reason stated in the change | Yes, with a recorded reason |
+| `must` | Required. | No | Yes, with a recorded reason |
+| `must, locked` | Required everywhere. | No | Never |
+
+Lock a rule when a project deviating from it would put others at risk: security rules are the
+typical case. Only `must` rules can be locked. Lock sparingly; every locked rule is one that no
+project can adapt, whatever its situation.
 
 ### 6.2 Wording
 
@@ -188,9 +199,10 @@ items.
 
 - A framework rule overrides a language rule, which overrides a base rule, when both are `should`
   or `may`.
-- A base `must` rule cannot be overridden by a language or framework file.
-- A project that cannot follow a rule records a waiver with the rule ID and the reason in its
-  `.ai-guidelines/config.yml`.
+- A `must` rule cannot be contradicted by a more specific file.
+- A project that cannot follow a rule records an override with the rule ID and the reason in its
+  `.ai-guidelines/config.yml`. It can waive the rule or replace it with its own text. Overrides of
+  locked rules are refused.
 
 ## 8. Size budgets
 
@@ -219,8 +231,8 @@ Why the rule exists, with a good and a bad example.
 
 | Change | Version bump |
 |---|---|
-| A `must` rule added or tightened; a harmful rule removed | Major |
-| A `should` or `may` rule added or changed; a new language or framework file | Minor |
+| A `must` rule added or tightened; a rule newly locked; a harmful rule removed | Major |
+| A `should` or `may` rule added or changed; a rule unlocked; a new language or framework file | Minor |
 | Wording, typos, examples | Patch |
 
 Describe every change under "Unreleased" in [`CHANGELOG.md`](../CHANGELOG.md) and name the bump it
@@ -232,6 +244,7 @@ needs.
 python -m pip install -e "tools[dev]"   # once, inside a virtual environment
 aig lint                                # check every file under rules/
 aig coverage                            # print the coverage matrix
+aig index                               # print every rule with its level and lock as JSON
 ```
 
 | Code | Problem |
@@ -245,6 +258,7 @@ aig coverage                            # print the coverage matrix
 | E011 | Rule ID does not match its file or section |
 | E012 | Rule ID used twice |
 | E013 | Level is not `must`, `should` or `may` |
+| E014 | A rule is locked but is not a `must` rule |
 | E020 | Section problem: unknown, repeated, out of order, empty, missing, or both written and listed |
 | E021 | Rule above the first `## ` heading |
 | E022 | File contains no rules |
@@ -258,3 +272,17 @@ aig coverage                            # print the coverage matrix
 E050 exists because these files are instructions for agents: a character a reviewer cannot see
 could carry an instruction the reviewer never approved. E040 ignores text in backticks and code
 blocks, so write identifiers such as `AES-GCM-256` in backticks.
+
+## 12. The documentation site
+
+The site is built from this folder, a few files from the repository root, and a rule reference
+generated from `rules/`. Relative links between files work both on GitHub and on the site.
+
+```sh
+python -m pip install -e "tools[docs]"   # once
+aig site                                 # assemble the sources in build/docs
+zensical build --clean --strict          # build into build/site; fails on a broken link
+zensical serve                           # preview on http://localhost:8000
+```
+
+Run `aig site` again after changing a page or a rule; the preview picks up the result.

@@ -9,7 +9,7 @@ load-when: Handling secrets, credentials, user input or deployment configuration
 
 ## Secrets
 
-- **BASE-SEC-001** (must): Keep secrets out of source control; load them from the environment or a secret store.
+- **BASE-SEC-001** (must, locked): Keep secrets out of source control; load them from the environment or a secret store.
 
 ## Input
 

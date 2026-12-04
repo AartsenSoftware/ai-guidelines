@@ -213,7 +213,8 @@ def _check_structure(doc: Document) -> list[Finding]:
                 doc.rel,
                 number,
                 "E010",
-                "list item is not a rule; write `- **<RULE-ID>** (must|should|may): <text>`",
+                "list item is not a rule; write `- **<RULE-ID>** (must|should|may): <text>`, "
+                "or `(must, locked)` for a rule no project may override",
             )
         )
 
@@ -235,6 +236,15 @@ def _check_structure(doc: Document) -> list[Finding]:
         if rule.level not in spec.LEVELS:
             findings.append(
                 Finding(doc.rel, rule.line, "E013", f"level `{rule.level}` is not one of {', '.join(spec.LEVELS)}")
+            )
+        if rule.locked and rule.level != "must":
+            findings.append(
+                Finding(
+                    doc.rel,
+                    rule.line,
+                    "E014",
+                    f"rule {rule.id} is locked but its level is `{rule.level}`; only `must` rules can be locked",
+                )
             )
         if len(rule.text) > spec.RULE_MAX_CHARS:
             findings.append(

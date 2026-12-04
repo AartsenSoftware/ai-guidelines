@@ -1,7 +1,7 @@
 # AI Guidelines – project plan
 
-Status: **approved on 2026-12-04.** Amendments for the documentation site and for project
-overrides are proposed and await approval.
+Status: **approved on 2026-12-04**, and amended the same day with the documentation site,
+project overrides and locked rules.
 
 This repository is the single source of AI guidelines for the organisation. Coding agents, review
 agents, developers and external collaborators all work from the same rules. The repository is
@@ -103,7 +103,7 @@ ai-guidelines/
 ├── README.md  LICENSE  CONTRIBUTING.md  SECURITY.md  CODEOWNERS
 ├── VERSION  CHANGELOG.md  releases.json
 ├── AGENTS.md                    # this repository follows its own rules
-├── mkdocs.yml                   # documentation site configuration
+├── zensical.toml                # documentation site configuration
 ├── rules/
 │   ├── router.md                # tier 0 template
 │   ├── base/
@@ -269,14 +269,19 @@ request that includes the changelog excerpt.
 
 A site for people: what the guidelines are, how to adopt them and how to change them.
 
-- **Tooling.** MkDocs, built from `docs/` and published on GitHub Pages.
+- **Tooling.** [Zensical](https://zensical.org/), the successor to Material for MkDocs by the
+  same team, published on GitHub Pages. It is still a 0.x release, so the version is pinned. The
+  pages are plain Markdown, which keeps a move to MkDocs with the Read the Docs theme cheap if
+  Zensical ever stops fitting.
+- **Sources.** `aig site` assembles the pages under `docs/`, a few files from the repository root
+  and the generated rule reference into `build/docs`; Zensical builds the site from there.
 - **Rule reference is generated.** The pages that list the rules are produced from `rules/` during
   the build, so the site cannot drift from what agents load. Each rule shows its ID, level, lock
   and a link to its reference material.
 - **Build check.** Every pull request builds the site in strict mode, so a broken link or missing
   page fails the check.
-- **Deployment.** The site is deployed from `main`. Deployment is switched on when the repository
-  goes public, because a Pages site is publicly readable even while its repository is private.
+- **Deployment.** Every push to `main` deploys the site to
+  <https://aartsensoftware.github.io/ai-guidelines/>.
 - **One version.** The site describes the latest release.
 
 | Section | Content |
@@ -295,13 +300,13 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 |---|---|---|---|
 | 0 – Decisions | The decisions section of this plan | The plan is approved | Done |
 | 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
-| 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; MkDocs skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | |
+| 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; site skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check and deployment | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | Done |
 | 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | |
 | 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | |
 | 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
 | 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
-| 7 – Hardening | Load tests per agent, supply-chain controls, public-readiness review | See the security section; no open findings | |
-| 8 – Launch | Release 1.0.0, repository public, documentation site deployed, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
+| 7 – Hardening | Load tests per agent, supply-chain controls, review of the repository for internal information | See the security section; no open findings | |
+| 8 – Launch | Release 1.0.0, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
 | 9 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview including overrides per project | Ongoing | |
 
 From Phase 3 on, a phase is done only when its pages on the documentation site are written: Get
@@ -318,8 +323,8 @@ repository a prompt-injection target.
 - CI scans rule files for hidden Unicode and for instructions that do not belong in a rule
   (network calls, credential access, attempts to disable other rules).
 - Locked rules cannot be overridden by a project; the installer and `check` both refuse it.
-- A review before going public confirms the repository holds no internal hostnames, names or
-  secrets.
+- The repository is public. Reviewers check every change for internal hostnames, names and
+  secrets before it merges.
 
 ## 9. Decisions
 
@@ -337,8 +342,8 @@ repository a prompt-injection target.
 | Versioning | Semantic versions with major = mandatory; scheduled majors |
 | Staleness | Always warn when behind; error when behind on major after the grace period |
 | Pilot versions | 0.x only warns |
-| Documentation site | MkDocs on GitHub Pages, with the rule reference generated from `rules/` |
-| Project overrides | Any rule can be waived or replaced with a recorded reason, except locked rules |
+| Documentation site | Zensical on GitHub Pages, with the rule reference generated from `rules/`; fallback is MkDocs with the Read the Docs theme |
+| Project overrides | Any rule can be waived or replaced with a recorded reason, except rules marked `(must, locked)` |
 
 ## 10. Parked for later discussion
 
