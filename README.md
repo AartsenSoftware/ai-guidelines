@@ -5,8 +5,21 @@ any popular coding agent.
 
 Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
 
-> **Status: pre-release.** The rule format, linter and documentation site are in place. The rules
-> themselves and the installer arrive with version 0.1.0. See the [project plan](docs/PLAN.md).
+> **Status: pilot.** Version 0.1.0 covers the base rules for workflow and security, Python and
+> FastAPI. More languages, frameworks and agents follow; see the [project plan](docs/PLAN.md).
+
+## Install
+
+Run this in the root of a project:
+
+```sh
+curl -fsSL https://github.com/AartsenSoftware/ai-guidelines/releases/latest/download/install.sh | bash
+```
+
+The installer detects the project's languages and frameworks, copies the matching rules into
+`.ai-guidelines/` and writes a short routing block into `AGENTS.md`. Add `-s -- --agents claude`
+after `bash` to set up Claude Code as well. Details are in
+[Get started](https://aartsensoftware.github.io/ai-guidelines/get-started/).
 
 ## How it works
 
@@ -39,7 +52,9 @@ reports whether the project is up to date.
 |---|---|
 | `rules/` | The rules: `base/`, `languages/`, `frameworks/`, `reference/` |
 | `schema/` | JSON Schema for rule file frontmatter |
-| `tools/` | Linter, rule index and site generator (Python) |
+| `install.sh` | The installer |
+| `tools/` | Linter, release build and site generator (Python) |
+| `tests/fixtures/` | Sample projects the installer is tested against |
 | `docs/` | Pages of the documentation site, including the [project plan](docs/PLAN.md) and the [rule style guide](docs/rule-style-guide.md) |
 | `zensical.toml` | Configuration of the documentation site |
 

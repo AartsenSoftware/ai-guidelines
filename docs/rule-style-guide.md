@@ -26,6 +26,17 @@ ID (`this applies BASE-SEC-002`).
 
 The folder is a convention. What a file *is* comes from its frontmatter.
 
+The router template is ordinary Markdown with four kinds of placeholder:
+
+| Placeholder | Filled with | When |
+|---|---|---|
+| `{{version}}` | The version of the release | Release build |
+| `{{BASE-SEC-001}}` (any rule ID) | The ID and text of that rule, so the router quotes a rule instead of repeating it | Release build |
+| `{{routes}}` | One table row per rule file the project uses | Installation |
+| `{{overrides}}` | The overrides of the project | Installation |
+
+`{{routes}}` and `{{overrides}}` each appear exactly once, alone on a line.
+
 ## 3. Frontmatter
 
 Every tier 1 file starts with a YAML block that follows
@@ -84,6 +95,16 @@ detect:
 `detect` matches when any `files` pattern matches an existing file, or when any `contains` entry
 finds its regular expression in the named file. A language without `detect` is detected through
 its `globs`.
+
+| Pattern | Matches |
+|---|---|
+| `pyproject.toml`, `requirements*.txt` (no slash) | A file with that name in any folder |
+| `**/*.py` | The same: a file with that name in any folder |
+| `src/app/settings.py` (with a slash) | That path from the root of the project |
+
+The installer skips `.git`, dependency folders such as `node_modules` and `.venv`, and build
+output. A `contains` pattern is an extended regular expression, matched without regard to case;
+keep it simple, because it has to mean the same in Bash and in PowerShell.
 
 ## 4. IDs
 
@@ -245,6 +266,7 @@ python -m pip install -e "tools[dev]"   # once, inside a virtual environment
 aig lint                                # check every file under rules/
 aig coverage                            # print the coverage matrix
 aig index                               # print every rule with its level and lock as JSON
+aig release                             # build the release payload in dist/release
 ```
 
 | Code | Problem |
@@ -262,6 +284,7 @@ aig index                               # print every rule with its level and lo
 | E020 | Section problem: unknown, repeated, out of order, empty, missing, or both written and listed |
 | E021 | Rule above the first `## ` heading |
 | E022 | File contains no rules |
+| E023 | Router template uses an unknown placeholder, or `{{routes}}` or `{{overrides}}` is missing, repeated or not alone on its line |
 | E030 | File over its size budget |
 | E031 | Rule over 400 characters |
 | E040 | A rule ID is mentioned that does not exist |

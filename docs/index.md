@@ -3,15 +3,18 @@
 One set of rules for coding agents, review agents and developers. The rules are written once, in
 a neutral format, and work with any popular coding agent.
 
-!!! note "Status: pre-release"
-    The rule format, the linter and this site are in place. The rules themselves and the installer
-    arrive with version 0.1.0. The [project plan](PLAN.md) shows what comes when.
+!!! note "Status: pilot"
+    Version 0.1.0 covers the base rules for workflow and security, Python and FastAPI, and
+    installs with a Bash script. More languages, frameworks and agents follow; the
+    [project plan](PLAN.md) shows what comes when.
 
 ## Who this is for
 
 | You are | Start with |
 |---|---|
+| Setting up a project | [Get started](get-started.md) |
 | A developer in a project that uses the guidelines | [Concepts](concepts.md), then the [rules](rules/index.md) |
+| Adapting a rule that does not fit your project | [Customise](customise.md) |
 | A reviewer, human or agent | The [rules](rules/index.md); cite them by ID |
 | Someone who wants to add or change a rule | [How to contribute](contributing.md) and the [rule style guide](rule-style-guide.md) |
 | An external collaborator | [Concepts](concepts.md); the same rules apply to your work |
