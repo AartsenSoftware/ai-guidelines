@@ -45,10 +45,12 @@ rules live only in the JavaScript file.
 
 - **Rule IDs.** Every rule has a stable ID: `BASE-SEC-003`, `PY-ERR-001`, `PY-DJANGO-002`. Review
   agents cite them; projects waive them.
-- **Fixed sections.** Every language file uses the same sections: tooling and formatting, naming,
-  types, error handling, testing, dependencies, security, performance, concurrency. A section holds
-  only what is specific to that language and links to the base rule it specialises. An empty
-  section says "base rules apply".
+- **Fixed sections.** Every language file uses the same eleven sections: tooling and formatting,
+  naming, structure and idioms, types, error handling, testing, dependencies, documentation,
+  security, performance, concurrency. A section holds only what is specific to that language and
+  refers to the base rule it specialises. A section with nothing to add is not written out; it is
+  listed in the file's `no-additions` field, which records that it was considered and keeps the
+  file short.
 - **Keywords.** Rules use RFC 2119 keywords (`must`, `should`, `may`).
 - **Precedence.** Framework overrides language overrides base for `should` rules. A base `must`
   rule cannot be overridden downstream; a project can only waive it with a recorded reason.
@@ -60,15 +62,18 @@ rules live only in the JavaScript file.
   id: PY
   dimension: language
   title: Python
-  extends: [BASE]
   globs: ["**/*.py"]
-  detect: ["pyproject.toml", "requirements.txt", "setup.py"]
+  detect:
+    files: ["pyproject.toml", "requirements*.txt", "setup.py"]
+  no-additions: [CONC]
   ---
   ```
 
+  The full format is in [`rule-style-guide.md`](rule-style-guide.md).
+
 - **CI checks.** Schema validation, unique IDs, valid `extends` references, near-duplicate
-  detection across files, size budgets, link checks, and a generated coverage matrix (section ×
-  language) that shows gaps.
+  detection across files, size budgets, link checks, a scan for invisible characters, and a
+  generated coverage matrix (section × language) that shows gaps.
 
 ## 3. Folder layout
 
@@ -214,17 +219,17 @@ request that includes the changelog excerpt.
 
 ## 6. Phases
 
-| Phase | Deliverables | Done when |
-|---|---|---|
-| 0 – Decisions | Section 8 of this plan | The plan is approved |
-| 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI |
-| 2 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP, release 0.1.0 | One pilot project is installed and two agents demonstrably load the right files |
-| 3 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean |
-| 4 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project |
-| 5 – Versioning | `releases.json`, release workflow, `check` and `update`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update |
-| 6 – Hardening | Load tests per agent, supply-chain controls, public-readiness review | See section 7; no open findings |
-| 7 – Launch | Release 1.0.0, adoption guide, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x |
-| 8 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview | Ongoing |
+| Phase | Deliverables | Done when | Status |
+|---|---|---|---|
+| 0 – Decisions | Section 8 of this plan | The plan is approved | Done |
+| 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
+| 2 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP, release 0.1.0 | One pilot project is installed and two agents demonstrably load the right files | |
+| 3 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | |
+| 4 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
+| 5 – Versioning | `releases.json`, release workflow, `check` and `update`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
+| 6 – Hardening | Load tests per agent, supply-chain controls, public-readiness review | See section 7; no open findings | |
+| 7 – Launch | Release 1.0.0, adoption guide, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
+| 8 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview | Ongoing | |
 
 ## 7. Security
 
