@@ -21,7 +21,9 @@ jobs:
           python-version: "3.14"
       - name: Install tooling
         run: python -m pip install -e "tools[dev]"
-      - name: Test the linter
+      - name: Check the installer
+        run: shellcheck install.sh
+      - name: Test the tooling and the installer
         working-directory: tools
         run: python -m pytest
       - name: Lint the rules

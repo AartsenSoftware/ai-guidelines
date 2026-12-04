@@ -13,7 +13,9 @@ agent and developer who uses them, so treat rule text like production code.
 ## Before committing
 
 - Run `aig lint` and fix every finding.
-- Run `python -m pytest` in `tools/` when you changed anything under `tools/` or `schema/`.
+- Run `python -m pytest` in `tools/` when you changed anything under `tools/`, `schema/` or
+  `rules/`, or `install.sh`. The suite installs the real rules into a sample project.
+- Run `shellcheck install.sh` when you changed the installer. Keep it compatible with Bash 3.2.
 - Run `aig site` and `zensical build --clean --strict` when you changed anything under `docs/`,
   a Markdown file in the repository root, or `zensical.toml`.
 - Describe the change under "Unreleased" in `CHANGELOG.md`, with the version bump it needs

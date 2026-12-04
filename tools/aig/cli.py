@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 import sys
 from pathlib import Path
 
-from . import coverage, site
+from . import coverage, fs, release, site
 from .lint import SCHEMA_PATH, Finding, lint, load_documents
 
 
@@ -37,6 +38,15 @@ def main(argv: list[str] | None = None) -> int:
         help="directory to (re)create, relative to the repository root (default: build/docs)",
     )
 
+    release_parser = commands.add_parser("release", help="build the release payload, its archive and the installer")
+    release_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("dist/release"),
+        help="directory to (re)create, relative to the repository root (default: dist/release)",
+    )
+    release_parser.add_argument("--commit", help="commit to record in the payload (default: the current git commit)")
+
     args = parser.parse_args(argv)
     if not (args.repo / SCHEMA_PATH).is_file():
         print(f"aig: {SCHEMA_PATH} not found under {args.repo}; run from the repository root or pass --repo", file=sys.stderr)
@@ -49,6 +59,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "index":
         repo = args.repo.resolve()
         return _emit(site.build_index(repo, load_documents(repo)), args.output)
+    if args.command == "release":
+        return _release(args)
     return _site(args)
 
 
@@ -79,18 +91,43 @@ def _emit(text: str, output: Path | None) -> int:
 
 def _site(args: argparse.Namespace) -> int:
     repo = args.repo.resolve()
-    docs = repo / "docs"
-    # The output directory is deleted and recreated, so be strict about what it may be.
-    output = (args.output if args.output.is_absolute() else repo / args.output).resolve()
-    if docs.is_relative_to(output) or output.is_relative_to(docs):
-        print(f"aig: refusing to recreate {output}: it contains or sits inside docs/", file=sys.stderr)
+    output = args.output if args.output.is_absolute() else repo / args.output
+    refusal = fs.recreate(repo, output, site.MARKER)
+    if refusal:
+        print(f"aig: refusing to recreate the output directory: {refusal}", file=sys.stderr)
         return 2
-    if output.exists() and any(output.iterdir()) and not (output / site.MARKER).is_file():
-        print(f"aig: refusing to recreate {output}: it exists and was not created by `aig site`", file=sys.stderr)
-        return 2
-    site.build(repo, output, load_documents(repo))
-    print(f"site sources written to {output}", file=sys.stderr)
+    site.build(repo, output.resolve(), load_documents(repo))
+    print(f"site sources written to {output.resolve()}", file=sys.stderr)
     return 0
+
+
+def _release(args: argparse.Namespace) -> int:
+    repo = args.repo.resolve()
+    result = lint(repo)
+    if result.findings:
+        print(f"aig: {len(result.findings)} lint problem(s); run `aig lint` and fix them before building a release", file=sys.stderr)
+        return 1
+    commit = args.commit or _git_commit(repo)
+    output = args.output if args.output.is_absolute() else repo / args.output
+    refusal = fs.recreate(repo, output, release.MARKER)
+    if refusal:
+        print(f"aig: refusing to recreate the output directory: {refusal}", file=sys.stderr)
+        return 2
+    try:
+        release.build(repo, output.resolve(), result.documents, commit)
+    except release.ReleaseError as error:
+        print(f"aig: {error}", file=sys.stderr)
+        return 1
+    print(f"release written to {output.resolve()}", file=sys.stderr)
+    return 0
+
+
+def _git_commit(repo: Path) -> str:
+    try:
+        done = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+    return done.stdout.strip() or "unknown"
 
 
 if __name__ == "__main__":

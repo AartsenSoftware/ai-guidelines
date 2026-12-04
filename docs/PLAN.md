@@ -138,7 +138,8 @@ project/
 ├── .ai-guidelines/
 │   ├── config.yml               # languages, frameworks, agents, overrides
 │   ├── lock.json                # version, commit SHA, file hashes
-│   ├── ai-guidelines.sh / .ps1  # check and update commands
+│   ├── ai-guidelines.sh / .ps1  # apply, check and update commands
+│   ├── release/                 # version and lookup tables the commands need
 │   └── rules/                   # vendored copy of the selected rules
 └── .cursor/rules/, .github/instructions/, .claude/rules/   # optional native adapters
 ```
@@ -179,7 +180,7 @@ instructions. Generated files carry a "do not edit" header and are hash-checked.
 | Agent | Entry point | Scoped loading |
 |---|---|---|
 | Everything that reads `AGENTS.md` (Codex, Cursor, Copilot, Gemini CLI, Windsurf, Zed, …) | `AGENTS.md` | Via the router table |
-| Claude Code | `CLAUDE.md` importing `AGENTS.md` | `.claude/rules/` with path scoping |
+| Claude Code | `CLAUDE.md` with the import line `@AGENTS.md` | `.claude/rules/` with path scoping |
 | Cursor | `.cursor/rules/*.mdc` | `globs` |
 | GitHub Copilot | `.github/instructions/*.instructions.md` | `applyTo` |
 
@@ -301,7 +302,7 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 | 0 – Decisions | The decisions section of this plan | The plan is approved | Done |
 | 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
 | 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; site skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check and deployment | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | Done |
-| 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | |
+| 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | In progress: built, and tested with Claude Code only. Outstanding: release 0.1.0, the PowerShell installer, a second agent |
 | 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | |
 | 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
 | 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
@@ -343,6 +344,7 @@ repository a prompt-injection target.
 | Staleness | Always warn when behind; error when behind on major after the grace period |
 | Pilot versions | 0.x only warns |
 | Documentation site | Zensical on GitHub Pages, with the rule reference generated from `rules/`; fallback is MkDocs with the Read the Docs theme |
+| Pilot project | `tests/fixtures/python-fastapi` in this repository (Python with FastAPI); a pilot repository of its own follows when the update check needs one |
 | Project overrides | Any rule can be waived or replaced with a recorded reason, except rules marked `(must, locked)` |
 
 ## 10. Parked for later discussion

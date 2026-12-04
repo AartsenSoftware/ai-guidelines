@@ -13,7 +13,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from . import spec
+from . import release, spec
 from .model import (
     LINK,
     REFERENCE,
@@ -88,6 +88,7 @@ def lint(repo: Path) -> Result:
     findings += _check_extends(rule_docs)
     findings += _check_rule_ids_unique(rule_docs)
     findings += _check_references(documents)
+    findings += _check_router(documents)
     findings += _check_duplicates(rule_docs)
     return Result(sorted(set(findings)), documents)
 
@@ -404,6 +405,17 @@ def _check_references(documents: list[Document]) -> list[Finding]:
                 if reference not in known:
                     findings.append(Finding(doc.rel, number, "E040", f"{reference} is referenced but no such rule exists"))
     return findings
+
+
+def _check_router(documents: list[Document]) -> list[Finding]:
+    """E023: the router template only uses placeholders the release build and installer can fill."""
+    known = {rule.id for doc in documents for rule in doc.rules}
+    return [
+        Finding(doc.rel, line, "E023", message)
+        for doc in documents
+        if doc.kind == ROUTER and not doc.decode_error
+        for line, message in release.router_problems(doc, known)
+    ]
 
 
 def _words(text: str) -> frozenset[str]:

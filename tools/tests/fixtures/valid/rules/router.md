@@ -1,8 +1,15 @@
-# AI guidelines
+## AI guidelines {{version}}
 
-Sample router used by the linter tests. The real router template is built in Phase 2.
+Sample router used by the tests.
 
-| When you | Read |
+| When | Read first |
 |---|---|
-| Handle secrets or user input | `base/security-operations.md` |
-| Edit `*.js` | `languages/javascript.md` |
+{{routes}}
+
+### Always
+
+- {{BASE-SEC-001}}
+
+### Project overrides
+
+{{overrides}}
