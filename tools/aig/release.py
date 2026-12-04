@@ -11,7 +11,8 @@ Payload layout (inside `ai-guidelines/`):
     detect.tsv        id, kind, pattern, regular expression
     rules.tsv         rule id, level, locked, file id
     rules/            rule files without frontmatter, and their reference files
-    ai-guidelines.sh  the installer itself, kept in the project for `apply`
+    ai-guidelines.sh  the Bash installer itself, kept in the project for `apply`
+    ai-guidelines.ps1 the PowerShell installer, likewise
 """
 
 from __future__ import annotations
@@ -29,6 +30,8 @@ PAYLOAD = "ai-guidelines"
 ARCHIVE = "ai-guidelines.tar.gz"
 PLACEHOLDER = re.compile(r"\{\{([^{}]*)\}\}")
 INSTALL_TIME = ("routes", "overrides")
+# Installer in the repository -> its name in the payload. Both are also release assets.
+INSTALLERS = {"install.sh": "ai-guidelines.sh", "install.ps1": "ai-guidelines.ps1"}
 _SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 
 
@@ -71,11 +74,13 @@ def build(repo: Path, output: Path, documents: list[Document], commit: str) -> P
         )
         _write(payload / "rules" / rel, f"{header}\n\n{body}")
 
-    installer = repo / "install.sh"
-    shutil.copyfile(installer, payload / "ai-guidelines.sh")
-    shutil.copyfile(installer, output / "install.sh")
-    for script in (payload / "ai-guidelines.sh", output / "install.sh"):
-        script.chmod(0o755)
+    for installer, vendored in INSTALLERS.items():
+        source = repo / installer
+        if not source.is_file():
+            raise ReleaseError(f"{installer} is missing")
+        for copy in (payload / vendored, output / installer):
+            shutil.copyfile(source, copy)
+            copy.chmod(0o755)
 
     archive = output / ARCHIVE
     with tarfile.open(archive, "w:gz") as tar:

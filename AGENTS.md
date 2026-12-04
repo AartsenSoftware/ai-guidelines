@@ -14,8 +14,12 @@ agent and developer who uses them, so treat rule text like production code.
 
 - Run `aig lint` and fix every finding.
 - Run `python -m pytest` in `tools/` when you changed anything under `tools/`, `schema/` or
-  `rules/`, or `install.sh`. The suite installs the real rules into a sample project.
-- Run `shellcheck install.sh` when you changed the installer. Keep it compatible with Bash 3.2.
+  `rules/`, or an installer. The suite installs the real rules into a sample project.
+- `install.sh` and `install.ps1` must give the same result, byte for byte. Change them together.
+  The suite runs each installer it finds on the machine and compares them; the pull request
+  checks run all of them, including Windows PowerShell 5.1 on a Windows runner.
+- Run `shellcheck install.sh` when you changed it. Keep it compatible with Bash 3.2.
+- Keep `install.ps1` in ASCII and compatible with Windows PowerShell 5.1.
 - Run `aig site` and `zensical build --clean --strict` when you changed anything under `docs/`,
   a Markdown file in the repository root, or `zensical.toml`.
 - Describe the change under "Unreleased" in `CHANGELOG.md`, with the version bump it needs

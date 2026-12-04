@@ -6,6 +6,33 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
+Needs a minor release.
+
+### Added
+
+- PowerShell installer (`install.ps1`) for Windows PowerShell 5.1 and PowerShell 7. It takes the
+  same options as `install.sh` and gives the same result, byte for byte. The test suite runs
+  both installers and compares them, on Linux and on Windows.
+- Both installers put `ai-guidelines.sh` and `ai-guidelines.ps1` into `.ai-guidelines/`, so
+  every member of a team can run `apply`, in Bash or in PowerShell.
+- `.ai-guidelines/.gitattributes` in a project: it stops Git from changing the line endings of
+  the installed files, which would break their checksums and the Bash script on Windows.
+- Linter check E006: a `detect` pattern must mean the same to the Bash and the PowerShell
+  installer.
+
+### Changed
+
+- An `AGENTS.md` or `CLAUDE.md` with Windows line endings (CRLF) keeps them when the installer
+  writes into it, and the router block is found again in such a file.
+- A `config.yml` that an editor saved with a byte order mark is read.
+- Every text file of this repository is checked out with LF line endings on every platform.
+
+### Fixed
+
+- Updating a project with its own `.ai-guidelines/ai-guidelines.sh` could run the end of the new
+  script as part of the old one. The script is now replaced by renaming.
+- `install.sh` in Git Bash on Windows can unpack an archive given as `C:/...`.
+
 ## 0.1.0
 
 The first pilot release.

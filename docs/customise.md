@@ -1,7 +1,8 @@
 # Customise
 
 A project can adapt the guidelines in `.ai-guidelines/config.yml`. After every edit, run
-`.ai-guidelines/ai-guidelines.sh apply`.
+`bash .ai-guidelines/ai-guidelines.sh apply`, or `.ai-guidelines\ai-guidelines.ps1 apply` in
+PowerShell.
 
 ## The configuration file
 
