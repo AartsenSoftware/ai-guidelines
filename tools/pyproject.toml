@@ -13,7 +13,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "pytest-xdist>=3.6"]
 # Pinned: Zensical is still 0.x and its behaviour may change between releases.
 docs = ["zensical==0.1.5"]
 
@@ -25,3 +25,6 @@ include = ["aig*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Most of the time goes to starting the installers, so the tests run in parallel, one worker for
+# each CPU. Pass -n 0 to run them one after the other.
+addopts = "-n auto"

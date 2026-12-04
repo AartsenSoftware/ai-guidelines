@@ -110,6 +110,27 @@ def project(tmp_path: Path) -> Path:
     return target
 
 
+@pytest.fixture(scope="module")
+def _installs() -> dict[str, Path]:
+    return {}
+
+
+@pytest.fixture
+def installed(sh: Shell, project: Path, release: Path, _installs: dict[str, Path], tmp_path_factory: pytest.TempPathFactory) -> None:
+    """Puts `project` in the state a plain install with `sh` leaves it in.
+
+    The installer runs once for each shell; the tests after that get a copy of its result. An
+    install writes no absolute paths and the same files every time (test_install_twice_changes_nothing).
+    """
+    if sh.name not in _installs:
+        first = tmp_path_factory.mktemp(f"installed-{sh.name}") / "project"
+        shutil.copytree(PROJECT, first)
+        ok(sh.install(first, release))
+        _installs[sh.name] = first
+    shutil.rmtree(project)
+    shutil.copytree(_installs[sh.name], project)
+
+
 def ok(done: subprocess.CompletedProcess[str]) -> subprocess.CompletedProcess[str]:
     assert done.returncode == 0, f"exit code {done.returncode}\n{done.stderr}\n{done.stdout}"
     return done
@@ -365,10 +386,10 @@ def test_damaged_markers_are_reported(sh: Shell, project: Path, release: Path, t
     assert get(project / "AGENTS.md") == text
 
 
+@pytest.mark.usefixtures("installed")
 def test_update_with_the_installed_script(sh: Shell, project: Path, release: Path, tmp_path: Path) -> None:
     # The installed script replaces itself while it runs. Bash reads a script as it goes, so a
     # longer new version must not have its tail executed by the old one.
-    ok(sh.install(project, release))
     newer = tmp_path / "newer"
     shutil.copytree(release / "ai-guidelines", newer)
     for vendored, tail in (("ai-guidelines.sh", "\necho LEAKED\n"), ("ai-guidelines.ps1", "\n'LEAKED'\n")):
@@ -382,8 +403,8 @@ def test_update_with_the_installed_script(sh: Shell, project: Path, release: Pat
 # --- overrides ---------------------------------------------------------------
 
 
+@pytest.mark.usefixtures("installed")
 def test_overrides_appear_in_the_router(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     set_overrides(
         project,
         "  - rule: PY-TOOL-001\n"
@@ -408,15 +429,15 @@ def test_overrides_appear_in_the_router(sh: Shell, project: Path, release: Path)
     assert get(project / "AGENTS.md") == agents
 
 
+@pytest.mark.usefixtures("installed")
 def test_override_text_is_copied_byte_for_byte(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     set_overrides(project, "  - rule: PY-DOC-001\n    action: waive\n    reason: 'Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n'\n")
     ok(sh.apply(project))
     assert "- **PY-DOC-001** does not apply in this project. Reason: Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n\n" in get(project / "AGENTS.md")
 
 
+@pytest.mark.usefixtures("installed")
 def test_configuration_saved_by_a_windows_editor_is_read(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     set_overrides(project, "  - rule: PY-DOC-001\n    action: waive\n    reason: Generated code.\n")
     config = project / ".ai-guidelines/config.yml"
     # A byte order mark and CRLF line endings, as Notepad and Windows PowerShell write them.
@@ -438,9 +459,9 @@ REFUSED = [
 ]
 
 
+@pytest.mark.usefixtures("installed")
 @pytest.mark.parametrize(("overrides", "message"), [case[1:] for case in REFUSED], ids=[case[0] for case in REFUSED])
 def test_invalid_override_is_refused_and_nothing_changes(sh: Shell, project: Path, release: Path, overrides: str, message: str) -> None:
-    ok(sh.install(project, release))
     set_overrides(project, overrides)
     before = snapshot(project)
 
@@ -454,8 +475,8 @@ def test_invalid_override_is_refused_and_nothing_changes(sh: Shell, project: Pat
     assert snapshot(project) == before
 
 
+@pytest.mark.usefixtures("installed")
 def test_all_override_problems_are_reported_together(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     set_overrides(project, "  - rule: BASE-SEC-013\n    action: waive\n    reason: A.\n  - rule: NOPE-001\n    action: waive\n    reason: B.\n")
     done = sh.apply(project)
     assert done.returncode == 2
@@ -465,16 +486,16 @@ def test_all_override_problems_are_reported_together(sh: Shell, project: Path, r
 # --- configuration -----------------------------------------------------------
 
 
+@pytest.mark.usefixtures("installed")
 def test_framework_brings_its_language(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     config = project / ".ai-guidelines/config.yml"
     put(config, get(config).replace("languages: [PY]", "languages: []"))
     ok(sh.apply(project))
     assert "languages/python.md" in get(project / "AGENTS.md")
 
 
+@pytest.mark.usefixtures("installed")
 def test_removing_a_framework_removes_its_route(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     config = project / ".ai-guidelines/config.yml"
     put(config, get(config).replace("frameworks: [PY-FASTAPI]", "frameworks: []"))
     ok(sh.apply(project))
@@ -482,6 +503,7 @@ def test_removing_a_framework_removes_its_route(sh: Shell, project: Path, releas
     assert "fastapi.md" not in agents and "languages/python.md" in agents
 
 
+@pytest.mark.usefixtures("installed")
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
@@ -495,7 +517,6 @@ def test_removing_a_framework_removes_its_route(sh: Shell, project: Path, releas
     ],
 )
 def test_invalid_configuration_is_refused(sh: Shell, project: Path, release: Path, old: str, new: str, message: str) -> None:
-    ok(sh.install(project, release))
     config = project / ".ai-guidelines/config.yml"
     text = get(config)
     assert old in text
@@ -506,8 +527,8 @@ def test_invalid_configuration_is_refused(sh: Shell, project: Path, release: Pat
     assert snapshot(project) == before
 
 
+@pytest.mark.usefixtures("installed")
 def test_agents_option_is_ignored_once_configured(sh: Shell, project: Path, release: Path) -> None:
-    ok(sh.install(project, release))
     done = ok(sh.install(project, release, "--agents", "claude"))
     assert "--agents is ignored" in done.stderr
     assert not (project / "CLAUDE.md").exists()

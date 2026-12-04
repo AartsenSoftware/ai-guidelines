@@ -6,13 +6,30 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
-Needs a patch release.
+Needs a patch release. The installers give the same result as before, and the rules do not change.
 
 ### Added
 
 - Workflow "Published release": runs the install commands from the documentation against a
   published release, with Bash on Linux, macOS (Bash 3.2) and Windows (Git Bash), and with
   PowerShell 7 and Windows PowerShell 5.1. The Release workflow runs it for every new release.
+
+### Changed
+
+- `install.sh` starts far fewer programs: it reads its tables and trims text with Bash itself,
+  and computes the checksums for `lock.json` in one call. A first install of the sample project
+  starts 37 programs instead of 118, and `apply` 7 instead of 91. That matters most in Git Bash
+  on Windows, where starting a program is slow.
+- The tests run in parallel (`pytest-xdist`, one worker for each CPU), and the tests that need an
+  installed project copy the result of one install instead of running the installer again.
+- The lint workflow runs on Windows for pull requests and when started by hand. A push to `main`
+  runs it on Ubuntu only, and a change to the documentation alone does not run it at all.
+  A newer commit on a pull request cancels the run of the older one.
+
+### Fixed
+
+- `install.sh` reported a checksum mismatch for an archive given as `--from` with a backslash in
+  its path, such as `C:\Users\me\ai-guidelines.tar.gz` in Git Bash.
 
 ## 0.2.0
 
