@@ -33,6 +33,13 @@ cd tools && python -m pytest      # the linter's own tests
 
 The same checks run on every pull request.
 
+To preview the documentation site after changing a page:
+
+```sh
+python -m pip install -e "tools[docs]"
+aig site && zensical serve
+```
+
 ## Changelog and versions
 
 Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) and say which bump the change needs:

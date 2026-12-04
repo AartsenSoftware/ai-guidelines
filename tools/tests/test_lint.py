@@ -78,6 +78,8 @@ REPLACEMENTS = [
     ("rule ID from another file", BASE, "**BASE-SEC-003**", "**BASE-OPS-003**", {"E011"}),
     ("rule ID used twice", BASE, "**BASE-SEC-003**", "**BASE-SEC-001**", {"E012"}),
     ("unknown level", BASE, "(should)", "(shall)", {"E013"}),
+    ("locked rule that is not a must", BASE, "**BASE-SEC-003** (should):", "**BASE-SEC-003** (should, locked):", {"E014"}),
+    ("lock marker misspelled", BASE, "(must, locked)", "(must,locked)", {"E010"}),
     ("unknown language section", JS, "## Naming", "## Names", {"E020"}),
     ("section neither written nor declared", JS, "no-additions: [TYPE, ", "no-additions: [", {"E020"}),
     ("section written and declared", JS, "no-additions: [", "no-additions: [NAME, ", {"E020"}),

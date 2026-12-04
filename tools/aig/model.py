@@ -9,7 +9,9 @@ from pathlib import Path
 import yaml
 
 RULE_ID = r"[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)+-\d{3}"
-RULE_LINE = re.compile(rf"^- \*\*(?P<id>{RULE_ID})\*\* \((?P<level>[A-Za-z]+)\): (?P<text>\S.*)$")
+RULE_LINE = re.compile(
+    rf"^- \*\*(?P<id>{RULE_ID})\*\* \((?P<level>[A-Za-z]+)(?P<locked>, locked)?\): (?P<text>\S.*)$"
+)
 RULE_REF = re.compile(rf"(?<![A-Za-z0-9-]){RULE_ID}(?![A-Za-z0-9-])")
 INLINE_CODE = re.compile(r"`[^`]*`")
 LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
@@ -27,6 +29,7 @@ class Rule:
     text: str
     line: int
     section: str | None
+    locked: bool = False
 
 
 @dataclass
@@ -152,6 +155,7 @@ def _read_body(doc: Document, lines: list[str]) -> None:
                 text=match["text"].strip(),
                 line=number,
                 section=section.heading if section else None,
+                locked=match["locked"] is not None,
             )
             doc.rules.append(current)
             if section:

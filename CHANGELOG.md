@@ -12,3 +12,7 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 - Rule style guide.
 - Linter (`aig lint`) and coverage matrix (`aig coverage`).
 - Lint workflow for pull requests and pushes to `main`.
+- Locked rules: `(must, locked)` marks a rule that no project may override.
+- Rule index (`aig index`): every rule with its level and lock, for the installer.
+- Documentation site, built with Zensical and published on GitHub Pages, with a rule reference
+  generated from `rules/`.
