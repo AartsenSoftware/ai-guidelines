@@ -80,7 +80,7 @@ In PowerShell the options can also be written as `-Agents`, `-Version` and `-Fro
 |---|---|---|
 | `AGENTS.md` | Holds the router between two marker lines | Outside the markers only |
 | `.ai-guidelines/config.yml` | Languages, frameworks, agents and overrides of this project | Yes |
-| `.ai-guidelines/rules/` | The rule files of this project | No; they are overwritten on update |
+| `.ai-guidelines/rules/` | The rule files of this project, and in `NOTICE` the licence of the material they are adapted from | No; they are overwritten on update |
 | `.ai-guidelines/lock.json` | Installed version and a checksum of every installed file | No |
 | `.ai-guidelines/ai-guidelines.sh`, `ai-guidelines.ps1` | The `apply` command, for Bash and for PowerShell | No |
 | `.ai-guidelines/release/` | Data the `apply` command needs | No |

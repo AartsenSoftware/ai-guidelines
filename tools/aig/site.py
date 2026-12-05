@@ -62,10 +62,27 @@ def build(repo: Path, output: Path, documents: list[Document]) -> None:
     rules_dir.mkdir()
     rule_docs = [d for d in documents if d.kind == RULE and d.id and not d.decode_error]
     page_of_rule = {rule.id: _PAGE_OF.get(doc.dimension or "", "") for doc in rule_docs for rule in doc.rules}
-    _write(rules_dir / "index.md", _overview(rule_docs, documents))
+    # Third-party material in the rules comes with its licence notice, which every rule page links to.
+    notice = repo / "rules" / "NOTICE"
+    notice_line = ""
+    if notice.is_file():
+        text = notice.read_text(encoding="utf-8").strip("\n")
+        _write(rules_dir / "notice.md", f"# Licence notice\n\n```text\n{text}\n```\n")
+        notice_line = "The rules contain third-party material; see the [licence notice](notice.md)."
+    _write(rules_dir / "index.md", _with_notice(_overview(rule_docs, documents), notice_line))
     for dimension, page, title, intro in DIMENSION_PAGES:
         selected = sorted((d for d in rule_docs if d.dimension == dimension), key=lambda d: d.id)
-        _write(rules_dir / page, _dimension_page(title, intro, selected, page, page_of_rule, repo))
+        page_text = _dimension_page(title, intro, selected, page, page_of_rule, repo)
+        _write(rules_dir / page, _with_notice(page_text, notice_line))
+
+
+def _with_notice(page: str, notice_line: str) -> str:
+    """The page with the notice line after its first paragraph, when there is a notice."""
+    if not notice_line:
+        return page
+    heading, _, rest = page.partition("\n\n")
+    intro, _, body = rest.partition("\n\n")
+    return f"{heading}\n\n{intro}\n\n{notice_line}\n\n{body}"
 
 
 def build_index(repo: Path, documents: list[Document]) -> str:

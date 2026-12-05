@@ -103,6 +103,27 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return output
 
 
+@pytest.fixture(scope="module")
+def locked_release(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A release built from a copy of the real rules in which PY-TOOL-001 is marked as locked: no
+    real rule is locked, but the release must record the lock and the installers must refuse an
+    override of a locked rule."""
+    repo = tmp_path_factory.mktemp("locked-repo")
+    for name in ("VERSION", "install.sh", "install.ps1"):
+        shutil.copy2(REPO / name, repo / name)
+    for name in ("rules", "schema"):
+        shutil.copytree(REPO / name, repo / name)
+    python = repo / "rules/languages/python.md"
+    text = get(python)
+    assert "- **PY-TOOL-001** (must):" in text
+    put(python, text.replace("- **PY-TOOL-001** (must):", "- **PY-TOOL-001** (must, locked):"))
+    output = tmp_path_factory.mktemp("locked-release")
+    assert main(["--repo", str(repo), "release", "--output", str(output), "--commit", "abc123"]) == 0
+    rules = [line.split("\t") for line in get(output / "ai-guidelines/rules.tsv").splitlines()]
+    assert ["PY-TOOL-001", "must", "yes", "PY"] in rules
+    return output
+
+
 @pytest.fixture
 def project(tmp_path: Path) -> Path:
     target = tmp_path / "project"
@@ -169,12 +190,14 @@ def test_payload_contents(release: Path) -> None:
     assert get(payload / "COMMIT") == "abc123\n"
 
     files = [line.split("\t") for line in get(payload / "files.tsv").splitlines()]
-    assert [row[0] for row in files] == ["BASE-FLOW", "BASE-SEC", "PY", "PY-FASTAPI"]
-    assert files[3] == ["PY-FASTAPI", "framework", "frameworks/python/fastapi.md", "Working with FastAPI (`**/*.py`)", "PY"]
+    ids = [row[0] for row in files]
+    assert ids[:6] == ["BASE-ADV", "BASE-AI", "BASE-ARCH", "BASE-FLOW", "BASE-SEC", "BASE-TEST"]
+    assert ids.index("PY") < ids.index("PY-FASTAPI")
+    assert files[ids.index("PY-FASTAPI")] == ["PY-FASTAPI", "framework", "frameworks/python/fastapi.md", "Working with FastAPI (`**/*.py`)", "PY"]
 
     rules = [line.split("\t") for line in get(payload / "rules.tsv").splitlines()]
-    assert ["BASE-SEC-001", "must", "yes", "BASE-SEC"] in rules
     assert ["PY-TOOL-001", "must", "no", "PY"] in rules
+    assert ["PY-DOC-001", "should", "no", "PY"] in rules
 
     detect = get(payload / "detect.tsv").splitlines()
     assert "PY\tname\t*.py\t-" in detect
@@ -182,12 +205,13 @@ def test_payload_contents(release: Path) -> None:
 
     router = get(payload / "router.md")
     assert "{{routes}}" in router and "{{overrides}}" in router and "{{version}}" not in router
-    assert "- **BASE-SEC-001**: Never commit passwords" in router
+    assert "- **BASE-SEC-001**: Never commit secrets, API keys, passwords or tokens to source control." in router
 
     python = get(payload / "rules/languages/python.md")
     assert python.startswith("<!-- AI Guidelines ") and "\n# Python\n" in python
     assert "dimension: language" not in python
     assert (payload / "rules/reference/languages/python.md").is_file()
+    assert "Copyright (c) 2025 Paul Duvall" in get(payload / "rules/NOTICE")
     assert not (payload / "rules/router.md").exists()
 
 
@@ -273,6 +297,8 @@ def test_install_detects_python_and_fastapi(sh: Shell, project: Path, release: P
     for rel, digest in lock["files"].items():
         assert hashlib.sha256((project / ".ai-guidelines" / rel).read_bytes()).hexdigest() == digest, rel
     assert "rules/languages/python.md" in lock["files"]
+    assert "rules/NOTICE" in lock["files"]
+    assert "Copyright (c) 2025 Paul Duvall" in get(project / ".ai-guidelines/rules/NOTICE")
     assert "ai-guidelines.sh" in lock["files"] and "ai-guidelines.ps1" in lock["files"]
     # Both scripts are installed, whichever installer ran, so that everyone on the team can apply.
     for installer, vendored in (("install.sh", "ai-guidelines.sh"), ("install.ps1", "ai-guidelines.ps1")):
@@ -422,7 +448,7 @@ def test_overrides_appear_in_the_router(sh: Shell, project: Path, release: Path)
         project,
         "  - rule: PY-TOOL-001\n"
         "    action: replace\n"
-        "    with: Format with Black and lint with Flake8.\n"
+        "    with: Lint the code with Flake8.\n"
         '    reason: "The code base predates Ruff."\n'
         "  - rule: PY-DOC-001\n"
         "    action: waive\n"
@@ -431,11 +457,11 @@ def test_overrides_appear_in_the_router(sh: Shell, project: Path, release: Path)
     done = ok(sh.apply(project))
     assert "2 override(s) written to AGENTS.md" in done.stderr
     agents = get(project / "AGENTS.md")
-    assert "- **PY-TOOL-001** is replaced by: Format with Black and lint with Flake8. Reason: The code base predates Ruff.\n" in agents
+    assert "- **PY-TOOL-001** is replaced by: Lint the code with Flake8. Reason: The code base predates Ruff.\n" in agents
     assert "- **PY-DOC-001** does not apply in this project. Reason: Generated code that is documented at its source.\n" in agents
     assert "\nNone.\n" not in agents
     # The vendored rule file itself is untouched.
-    assert "**PY-TOOL-001** (must): Format and lint with Ruff" in get(project / ".ai-guidelines/rules/languages/python.md")
+    assert "**PY-TOOL-001** (must): Lint the code with `ruff`." in get(project / ".ai-guidelines/rules/languages/python.md")
 
     # Installing again keeps the overrides.
     ok(sh.install(project, release))
@@ -460,7 +486,6 @@ def test_configuration_saved_by_a_windows_editor_is_read(sh: Shell, project: Pat
 
 
 REFUSED = [
-    ("locked rule", "  - rule: BASE-SEC-001\n    action: waive\n    reason: We keep keys in the repo.\n", "the rule is locked"),
     ("unknown rule", "  - rule: PY-TOOL-999\n    action: waive\n    reason: Because.\n", "has no such rule"),
     ("no reason", "  - rule: PY-TOOL-001\n    action: waive\n", "gives no reason"),
     ("replace without text", "  - rule: PY-TOOL-001\n    action: replace\n    reason: Because.\n", "needs 'with'"),
@@ -488,12 +513,27 @@ def test_invalid_override_is_refused_and_nothing_changes(sh: Shell, project: Pat
     assert snapshot(project) == before
 
 
-@pytest.mark.usefixtures("installed")
-def test_all_override_problems_are_reported_together(sh: Shell, project: Path, release: Path) -> None:
-    set_overrides(project, "  - rule: BASE-SEC-013\n    action: waive\n    reason: A.\n  - rule: NOPE-001\n    action: waive\n    reason: B.\n")
+def test_override_of_a_locked_rule_is_refused_and_nothing_changes(sh: Shell, project: Path, locked_release: Path) -> None:
+    ok(sh.install(project, locked_release))
+    set_overrides(project, "  - rule: PY-TOOL-001\n    action: waive\n    reason: We use another linter.\n")
+    before = snapshot(project)
+
+    done = sh.apply(project)
+    assert done.returncode == 2, done.stderr
+    assert "override of PY-TOOL-001 refused: the rule is locked" in done.stderr
+    assert snapshot(project) == before
+
+    done = sh.install(project, locked_release)
+    assert done.returncode == 2 and "the rule is locked" in done.stderr
+    assert snapshot(project) == before
+
+
+def test_all_override_problems_are_reported_together(sh: Shell, project: Path, locked_release: Path) -> None:
+    ok(sh.install(project, locked_release))
+    set_overrides(project, "  - rule: PY-TOOL-001\n    action: waive\n    reason: A.\n  - rule: NOPE-001\n    action: waive\n    reason: B.\n")
     done = sh.apply(project)
     assert done.returncode == 2
-    assert "BASE-SEC-013 refused" in done.stderr and "NOPE-001 refused" in done.stderr and "2 problem(s)" in done.stderr
+    assert "PY-TOOL-001 refused" in done.stderr and "NOPE-001 refused" in done.stderr and "2 problem(s)" in done.stderr
 
 
 # --- configuration -----------------------------------------------------------

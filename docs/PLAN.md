@@ -41,8 +41,8 @@ tests are written or changed).
 | 2 – Language | One language | The language is detected or a matching file is touched |
 | 3 – Framework | One framework, building on its language | The framework is detected |
 
-Escalation path: base → language → framework. `typescript.md` extends `javascript.md`, so shared
-rules live only in the JavaScript file.
+Escalation path: base → language → framework. A framework file extends its language file, so
+shared rules live only in the language file.
 
 **Mechanics**
 
@@ -89,7 +89,7 @@ rules live only in the JavaScript file.
 
 - **Locked rules.** A rule is locked in its own line: `- **BASE-SEC-001** (must, locked): …`. Only
   `must` rules can be locked. Maintainers decide per rule; security rules and the rules distilled
-  into the router are the expected candidates.
+  into the router are the expected candidates. No rule is locked at the moment.
 - **Changing the lock.** Locking an existing rule tightens it, so it needs a major release.
   Unlocking a rule is a minor release.
 - **Overrides** are described in 4.3.
@@ -114,11 +114,10 @@ ai-guidelines/
 │   │   ├── ai-development.md
 │   │   └── advanced-practices.md
 │   ├── languages/
-│   │   ├── python.md  javascript.md  typescript.md  go.md  csharp.md
-│   │   └── rust.md  php.md  powershell.md  bash.md  html.md  css.md
+│   │   ├── python.md  typescript.md  go.md  csharp.md  rust.md
+│   │   └── java.md  bash.md  html.md  css.md
 │   ├── frameworks/
-│   │   ├── python/  javascript/  go/  csharp/  rust/  php/
-│   │   └── powershell/  bash/  html/  css/
+│   │   └── python/  typescript/  java/
 │   └── reference/               # tier 2, mirrors the structure above
 ├── schema/rule.schema.json
 ├── adapters/                    # templates per agent format
@@ -153,12 +152,11 @@ instructions. Generated files carry a "do not edit" header and are hash-checked.
 | Language | Frameworks |
 |---|---|
 | Python | Django, FastAPI, Flask |
-| JavaScript / TypeScript | React, Next.js, Vue, Angular, Express, NestJS |
+| TypeScript | React, Next.js, Vue, Angular, Express, NestJS |
+| Java | Spring Boot |
 | Go | Gin, Chi |
 | C# | ASP.NET Core, Blazor, EF Core |
 | Rust | Axum, Actix Web, Tokio |
-| PHP | Laravel, Symfony, WordPress |
-| PowerShell | Pester |
 | Bash | Bats |
 | HTML / CSS | htmx, Tailwind, Sass, Bootstrap |
 
@@ -304,7 +302,7 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 | 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
 | 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; site skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check and deployment | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | Done |
 | 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | Done |
-| 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | |
+| 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | In progress: all rules replaced by rules converted from centralized-rules (6 base files, 9 languages, 5 frameworks). Outstanding: the rest of the framework starter set |
 | 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
 | 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
 | 7 – Hardening | Load tests per agent, supply-chain controls, review of the repository for internal information | See the security section; no open findings | |
@@ -335,7 +333,9 @@ repository a prompt-injection target.
 | Repository | `AartsenSoftware/ai-guidelines`, public |
 | Copyright holder | Aartsen |
 | Licence | MIT for scripts, CC BY 4.0 for rule text |
-| Languages | Python, JavaScript, TypeScript, Go, C#, Rust, PHP, PowerShell, Bash, HTML, CSS |
+| Languages | Python, TypeScript, Go, C#, Rust, Java, Bash, HTML, CSS |
+| Rule source | Converted from [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT); the level follows the upstream wording (must, never, always, required, do not → `must`; otherwise `should`); no rule is locked |
+| Rule IDs | Numbered from 001 again once, when the rules were replaced before 1.0 |
 | Installer | Adapters built at release time; `install.sh` and `install.ps1` with no runtime dependency |
 | Vendored rules | Only detected languages and frameworks |
 | Tooling in this repository | Python, run only in this repository's CI |

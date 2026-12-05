@@ -11,11 +11,10 @@ Do not read files that do not match. Read a file again when the task changes.
 
 ### Always
 
-- {{BASE-FLOW-004}}
-- {{BASE-FLOW-008}}
-- {{BASE-FLOW-009}}
+- {{BASE-FLOW-036}}
+- {{BASE-TEST-001}}
 - {{BASE-SEC-001}}
-- {{BASE-SEC-013}}
+- {{BASE-SEC-049}}
 
 ### How the rules work
 
@@ -28,6 +27,7 @@ Do not read files that do not match. Read a file again when the task changes.
 
 ### Project overrides
 
-These take precedence over the rule files. A locked rule cannot be overridden.
+These take precedence over the rule files and over the rules quoted above. A locked rule cannot be
+overridden.
 
 {{overrides}}

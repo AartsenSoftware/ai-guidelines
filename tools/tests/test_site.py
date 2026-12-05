@@ -127,3 +127,20 @@ def test_site_accepts_an_empty_directory_outside_the_repository(repo: Path, tmp_
     output = tmp_path_factory.mktemp("elsewhere")
     assert main(["--repo", str(repo), "site", "--output", str(output)]) == 0
     assert (output / "index.md").exists()
+
+
+def test_site_publishes_the_licence_notice(repo: Path) -> None:
+    assert main(["--repo", str(repo), "site"]) == 0
+    assert not (repo / "build/docs/rules/notice.md").exists()
+    assert "licence notice" not in read(repo, "rules/base.md")
+
+    (repo / "rules" / "NOTICE").write_text("Third-party material\n\nMIT License\nCopyright (c) 2025 Someone\n", encoding="utf-8")
+    shutil.rmtree(repo / "build")
+    assert main(["--repo", str(repo), "site"]) == 0
+    notice = read(repo, "rules/notice.md")
+    assert notice.startswith("# Licence notice\n\n```text\nThird-party material\n") and "Copyright (c) 2025 Someone\n```\n" in notice
+    for page in ("index.md", "base.md", "languages.md", "frameworks.md"):
+        text = read(repo, f"rules/{page}")
+        assert "see the [licence notice](notice.md)." in text
+        assert text.index("licence notice") < text.index("\n## ")
+
