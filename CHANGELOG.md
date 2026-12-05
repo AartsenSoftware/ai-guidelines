@@ -7,8 +7,16 @@ warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
-Bump: major (a `must` rule tightened and one added; the change to when the AI development rules
-load alone would be minor). While the version is 0.x this is the next minor.
+## 0.4.0
+
+Authentication is required on each entry point reachable over a network, except one that must
+be public. In a project without authentication, an agent asks which authentication to add before
+it adds or changes an entry point that needs it. The AI development rules load only for work on
+LLM features and machine learning models, and for reviews of AI-generated code. Tightening a
+`must` rule and adding one would be a major release; while the version is 0.x it is the next
+minor. In a project without authentication, decide on authentication or override BASE-SEC-024
+in `.ai-guidelines/config.yml`; until then, agents stop and ask before they add or change an
+entry point that BASE-SEC-024 requires to be authenticated.
 
 ### Changed
 

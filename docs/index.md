@@ -4,7 +4,7 @@ One set of rules for coding agents, review agents and developers. The rules are 
 a neutral format, and work with any popular coding agent.
 
 !!! note "Status: pilot"
-    Version 0.3.0 has six base files, nine languages (Python, TypeScript, Go, C#, Rust, Java,
+    Version 0.4.0 has six base files, nine languages (Python, TypeScript, Go, C#, Rust, Java,
     Bash, HTML, CSS) and five frameworks (Django, FastAPI, React, Express, Spring Boot), and
     installs with a Bash or a PowerShell script. More frameworks and agents follow; the
     [project plan](PLAN.md) shows what comes when.
