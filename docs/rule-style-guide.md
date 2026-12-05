@@ -70,20 +70,19 @@ load-when: Handling secrets, credentials, user input or deployment configuration
 id: TS
 dimension: language
 title: TypeScript
-extends: [JS]
 globs: ["**/*.ts", "**/*.tsx"]
 detect:
   files: ["tsconfig.json"]
-no-additions: [TOOL, NAME, STRUCT, ERR, TEST, DEP, DOC, SEC, PERF, CONC]
+no-additions: [PERF]
 ---
 ```
 
 ```yaml
 ---
-id: JS-REACT
+id: TS-REACT
 dimension: framework
 title: React
-extends: [JS]
+extends: [TS]
 globs: ["**/*.jsx", "**/*.tsx"]
 detect:
   contains:
@@ -124,16 +123,14 @@ that start with `(?` and a quantifier that follows another one (E006).
 
 | Language | ID | Language | ID |
 |---|---|---|---|
-| Python | `PY` | PHP | `PHP` |
-| JavaScript | `JS` | PowerShell | `PS` |
+| Python | `PY` | Java | `JAVA` |
 | TypeScript | `TS` | Bash | `SH` |
 | Go | `GO` | HTML | `HTML` |
 | C# | `CS` | CSS | `CSS` |
 | Rust | `RS` | | |
 
 A framework ID is `<LANG>-<NAME>`, for example `PY-DJANGO`. `<LANG>` must appear in `extends`, and
-`<NAME>` cannot be a section code from section 5. Frameworks shared by JavaScript and TypeScript
-use `JS`.
+`<NAME>` cannot be a section code from section 5.
 
 ### 4.2 Rule IDs
 
@@ -146,6 +143,9 @@ use `JS`.
 - `NNN` is three digits.
 - An ID is permanent. Never renumber a rule and never reuse the number of a removed rule; projects
   and review agents refer to rules by ID.
+- One exception was made before 1.0: when all rules were replaced by rules converted from
+  [centralized-rules](https://github.com/PaulDuvall/centralized-rules), numbering started again at
+  001. It will not happen again.
 - New rules take the next free number in their file or section.
 
 ## 5. Sections of a language file
@@ -177,7 +177,7 @@ Base and framework files choose their own `## ` headings.
 A rule is one list item:
 
 ```markdown
-- **JS-ERR-001** (must): Reject promises with `Error` objects, never with strings or plain objects.
+- **TS-ERR-001** (must): Reject promises with `Error` objects, never with strings or plain objects.
 ```
 
 A rule may continue on following lines indented by two spaces. Tier 1 files contain no other list
@@ -246,7 +246,7 @@ Reference files are plain Markdown without frontmatter. Use one heading per rule
 rule ID, so a rule can link to its anchor:
 
 ```markdown
-## JS-SEC-001
+## TS-SEC-001
 
 Why the rule exists, with a good and a bad example.
 ```

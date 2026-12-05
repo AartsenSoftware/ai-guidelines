@@ -6,10 +6,36 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
-Needs a patch release. Only the documentation changes.
+Needs a major release: every rule is replaced, and the rule IDs start again at 001.
 
 ### Changed
 
+- All rules are replaced by rules converted from
+  [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT,
+  commit `e9890e5`): 1,122 rules in 6 base files, 9 language files (Python, TypeScript, Go, C#,
+  Rust, Java, Bash, HTML, CSS) and 5 framework files (Django, FastAPI, React, Express, Spring
+  Boot), with the upstream examples in `rules/reference/`. The level follows the upstream wording:
+  a statement that says must, never, always, required, shall, do not or don't became a `must`
+  rule (165 rules), every other statement a `should` rule (957). Statements that did not fit the
+  size budget of a file were left out.
+- Two decisions of the owner differ from upstream. BASE-FLOW-028 prescribes GitHub flow
+  (a feature branch and a pull request; never push directly to `main`) instead of upstream's
+  trunk-based default. BASE-SEC-024 and BASE-SEC-025 require basic authentication and
+  authorization in every project, MVPs included, as upstream's maturity guide says; its security
+  table makes them optional for MVPs.
+- Rule IDs were numbered from 001 again. Every override in a project's `.ai-guidelines/config.yml`
+  must be checked against the new rules: the same ID now names a different rule.
+- No rule is locked any more, so a project can override every rule, including the rules on
+  secrets.
+- The always-loaded block in `AGENTS.md` quotes four new rules: run the tests before committing,
+  make all tests pass before calling work done, never commit secrets, and never log secrets.
+- Java is added to the languages. JavaScript, PHP and PowerShell are no longer planned; TypeScript
+  no longer builds on JavaScript, and React and Express build on TypeScript.
+- The licence of the converted material is recorded in `rules/NOTICE`, which the release and both
+  installers now copy into `.ai-guidelines/rules/NOTICE`. The documentation site publishes it as
+  a page that every rule page and the footer link to.
+- The project overrides in `AGENTS.md` also take precedence over the rules quoted in its
+  always-loaded block.
 - The project plan marks Phase 3 as done. Codex loaded the right rule files from the router in
   `AGENTS.md` on the pilot project, as Claude Code did before, and followed a project override.
 

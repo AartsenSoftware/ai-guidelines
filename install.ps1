@@ -481,7 +481,7 @@
             '# overrides:'
             '#   - rule: PY-TOOL-001'
             '#     action: replace'
-            '#     with: Format with Black and lint with Flake8.'
+            '#     with: Lint the code with Flake8.'
             '#     reason: The code base predates Ruff.'
             '#   - rule: PY-DOC-001'
             '#     action: waive'
@@ -600,6 +600,7 @@
                 Copy-File "$source/rules/reference/$path" "$Target/rules/reference/$path"
             }
         }
+        if (Test-File "$source/rules/NOTICE") { Copy-File "$source/rules/NOTICE" "$Target/rules/NOTICE" }
         foreach ($name in @('VERSION', 'COMMIT', 'router.md', 'files.tsv', 'detect.tsv', 'rules.tsv')) {
             Copy-File "$source/$name" "$Target/release/$name"
         }

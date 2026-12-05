@@ -280,7 +280,7 @@ write_config() { # first installation only
     printf '# overrides:\n'
     printf '#   - rule: PY-TOOL-001\n'
     printf '#     action: replace\n'
-    printf '#     with: Format with Black and lint with Flake8.\n'
+    printf '#     with: Lint the code with Flake8.\n'
     printf '#     reason: The code base predates Ruff.\n'
     printf '#   - rule: PY-DOC-001\n'
     printf '#     action: waive\n'
@@ -402,6 +402,7 @@ copy_release() { # copies the selected rule files and the release tables into th
     fi
     i=$((i + 1))
   done
+  if [ -f "$SRC/rules/NOTICE" ]; then cp "$SRC/rules/NOTICE" "$TARGET/rules/NOTICE"; fi
   cp "$SRC/VERSION" "$SRC/COMMIT" "$SRC/router.md" "$SRC/files.tsv" "$SRC/detect.tsv" "$SRC/rules.tsv" "$TARGET/release/"
   # The script goes in by renaming: Bash may be reading this very file, and would carry on
   # at the same position in a file that was overwritten in place.

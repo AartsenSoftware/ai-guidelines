@@ -36,7 +36,9 @@ Every rule has a permanent ID.
 | `<language>-<framework>-NNN` | `PY-DJANGO-002` | A framework file |
 
 Use the ID when you cite a rule in a review or override it in a project. IDs are never renumbered
-or reused.
+or reused. The one exception was made before 1.0, when all rules were replaced by rules converted
+from [centralized-rules](https://github.com/PaulDuvall/centralized-rules) and numbered from 001
+again.
 
 ## How binding a rule is
 
@@ -47,7 +49,8 @@ or reused.
 | `must`, locked | No | Never |
 
 A **locked** rule is one that no project may switch off or replace. Security rules are the typical
-case. The [rules](rules/index.md) pages show which rules are locked.
+candidates; no rule is locked at the moment. The [rules](rules/index.md) pages show which rules
+are locked.
 
 A project records its overrides in its own configuration, with the rule ID and the reason. The
 installer refuses an override of a locked rule, and so does the update check.

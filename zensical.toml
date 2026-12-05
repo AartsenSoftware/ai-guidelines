@@ -8,7 +8,7 @@ site_description = "One set of rules for coding agents, review agents and develo
 site_url = "https://aartsensoftware.github.io/ai-guidelines/"
 repo_url = "https://github.com/AartsenSoftware/ai-guidelines"
 repo_name = "AartsenSoftware/ai-guidelines"
-copyright = "Copyright &copy; 2026 Aartsen. Rule text is licensed under CC BY 4.0."
+copyright = "Copyright &copy; 2026 Aartsen. Rule text is licensed under CC BY 4.0 and adapted from centralized-rules by Paul Duvall (MIT); see the <a href=\"https://aartsensoftware.github.io/ai-guidelines/rules/notice/\">licence notice</a>."
 docs_dir = "build/docs"
 site_dir = "build/site"
 nav = [
@@ -21,6 +21,7 @@ nav = [
     { "Base" = "rules/base.md" },
     { "Languages" = "rules/languages.md" },
     { "Frameworks" = "rules/frameworks.md" },
+    { "Licence notice" = "rules/notice.md" },
   ] },
   { "Contribute" = [
     { "How to contribute" = "contributing.md" },

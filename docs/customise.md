@@ -14,7 +14,7 @@ agents: [claude]
 overrides:
   - rule: PY-TOOL-001
     action: replace
-    with: Format with Black and lint with Flake8.
+    with: Lint the code with Flake8.
     reason: The code base predates Ruff.
   - rule: PY-DOC-001
     action: waive
@@ -55,8 +55,9 @@ rule files themselves are not changed.
 | `must` | Yes, with a reason |
 | `must`, locked | Never |
 
-Locked rules are the ones that protect others, such as the rules on secrets. The
-[rules](rules/index.md) pages show which rules are locked.
+A rule is locked when a project deviating from it would put others at risk; rules on secrets are
+the typical candidates. No rule is locked at the moment. The [rules](rules/index.md) pages show
+which rules are locked.
 
 ## What is refused
 

@@ -73,3 +73,5 @@ Report security problems as described in [SECURITY.md](SECURITY.md).
 
 - Scripts and tooling: [MIT](LICENSE).
 - Rule text under `rules/`: [Creative Commons Attribution 4.0](rules/LICENSE).
+- The rules are adapted from [centralized-rules](https://github.com/PaulDuvall/centralized-rules)
+  by Paul Duvall, published under the MIT licence; see [rules/NOTICE](rules/NOTICE).

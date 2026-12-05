@@ -74,6 +74,11 @@ def build(repo: Path, output: Path, documents: list[Document], commit: str) -> P
         )
         _write(payload / "rules" / rel, f"{header}\n\n{body}")
 
+    # The licence notice of third-party material in the rules travels with them.
+    notice = rules_dir / "NOTICE"
+    if notice.is_file():
+        _write(payload / "rules" / "NOTICE", notice.read_text(encoding="utf-8").strip("\n"))
+
     for installer, vendored in INSTALLERS.items():
         source = repo / installer
         if not source.is_file():
