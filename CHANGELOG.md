@@ -19,6 +19,7 @@ No version bump: the rules do not change.
   `AGENTS.md` stays its adapter. Native rules in `.claude/rules/` were load-tested and dropped,
   because Claude already read the rule files the router names before editing, and the copies
   loaded late or not at all.
+- The project plan marks the load tests for Codex and Claude Code in Phase 7 as done.
 
 ### Added
 
