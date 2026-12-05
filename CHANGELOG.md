@@ -7,6 +7,15 @@ warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
+No version bump: the rules do not change.
+
+### Changed
+
+- The project plan marks Phase 4 as done. The framework starter set is the five frameworks that
+  centralized-rules covers (Django, FastAPI, React, Express, Spring Boot); a framework is added
+  when a project needs it, from rules a human has written. The thin C#, Java and Rust files and
+  the 90 upstream statements that did not fit the size budget are accepted as they are.
+
 ## 0.4.0
 
 Authentication is required on each entry point reachable over a network, except one that must

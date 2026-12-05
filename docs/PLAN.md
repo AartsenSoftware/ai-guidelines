@@ -149,16 +149,15 @@ instructions. Generated files carry a "do not edit" header and are hash-checked.
 
 ### 3.3 Framework starter set
 
+The starter set is the five frameworks that centralized-rules covers:
+
 | Language | Frameworks |
 |---|---|
-| Python | Django, FastAPI, Flask |
-| TypeScript | React, Next.js, Vue, Angular, Express, NestJS |
+| Python | Django, FastAPI |
+| TypeScript | React, Express |
 | Java | Spring Boot |
-| Go | Gin, Chi |
-| C# | ASP.NET Core, Blazor, EF Core |
-| Rust | Axum, Actix Web, Tokio |
-| Bash | Bats |
-| HTML / CSS | htmx, Tailwind, Sass, Bootstrap |
+
+A framework is added when a project needs it, from rules a human has written.
 
 ## 4. Distribution
 
@@ -302,7 +301,7 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 | 1 – Foundation | Repository skeleton, frontmatter schema, rule ID scheme, section taxonomy, rule style guide, linter, lint workflow | The linter rejects a deliberately broken sample rule in CI | Done |
 | 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; site skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check and deployment | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | Done |
 | 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | Done |
-| 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | In progress: all rules replaced by rules converted from centralized-rules (6 base files, 9 languages, 5 frameworks). Outstanding: the rest of the framework starter set |
+| 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | Done: 6 base files, 9 languages and the five-framework starter set, with rules converted from centralized-rules and the owner decisions in section 9. Accepted as they are: the C#, Java and Rust files are thin because upstream says little about them, and 90 upstream statements did not fit the size budget of their files |
 | 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
 | 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
 | 7 – Hardening | Load tests per agent, supply-chain controls, review of the repository for internal information | See the security section; no open findings | |
@@ -334,6 +333,7 @@ repository a prompt-injection target.
 | Copyright holder | Aartsen |
 | Licence | MIT for scripts, CC BY 4.0 for rule text |
 | Languages | Python, TypeScript, Go, C#, Rust, Java, Bash, HTML, CSS |
+| Frameworks | Django, FastAPI, React, Express, Spring Boot; more only when a project needs one, from rules a human has written |
 | Rule source | Converted from [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT); the level follows the upstream wording (must, never, always, required, do not → `must`; otherwise `should`); no rule is locked. Two owner decisions differ from upstream: GitHub flow instead of trunk-based development (BASE-FLOW-028), and authentication and authorization in every project, MVPs included (BASE-SEC-024, BASE-SEC-025); before an agent adds or changes an entry point that needs authentication in a project without it, it asks which authentication to add and waits for the answer (BASE-SEC-103) |
 | Rule IDs | Numbered from 001 again once, when the rules were replaced before 1.0 |
 | Installer | Adapters built at release time; `install.sh` and `install.ps1` with no runtime dependency |

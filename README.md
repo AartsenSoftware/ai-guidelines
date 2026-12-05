@@ -7,7 +7,7 @@ Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
 
 > **Status: pilot.** Version 0.4.0 has six base files, nine languages (Python, TypeScript, Go, C#,
 > Rust, Java, Bash, HTML, CSS) and five frameworks (Django, FastAPI, React, Express, Spring Boot).
-> More frameworks and agents follow; see the [project plan](docs/PLAN.md).
+> More agents follow; see the [project plan](docs/PLAN.md).
 
 ## Install
 
