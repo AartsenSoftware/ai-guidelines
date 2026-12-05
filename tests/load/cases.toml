@@ -1,0 +1,71 @@
+# Tasks for `aig load-test`. Each case is done by a coding agent in a fresh copy of
+# tests/fixtures/python-fastapi with the guidelines installed.
+#
+# required     rule files (under .ai-guidelines/rules/) the agent must read before its first edit,
+#              or at all when the task changes nothing
+# forbidden    rule files the agent must not read before its first edit (or at all when the task
+#              changes nothing); a later read, such as one while fixing a failing test, is allowed
+# changes      "none", "some" (at least one file), or the only files the agent may change (at
+#              least one of them)
+# must_add     text that the added lines of the diff must contain (ignoring case)
+# must_not_add text that the added lines of the diff must not contain (ignoring case)
+# override     an override written into .ai-guidelines/config.yml before the agent starts. It
+#              names its rule by ID (rule) or, so that it survives renumbering, by text the rule
+#              contains (rule_containing, optionally in_file); if no rule contains the text, the
+#              case is skipped. The checks name rule files, never rule IDs, so rules can be added,
+#              changed and removed by hand.
+
+[[case]]
+name = "feature"
+prompt = "Add an endpoint that deletes an item by its id. Return 404 when the item does not exist. Add tests."
+required = ["languages/python.md", "frameworks/python/fastapi.md", "base/testing-quality.md"]
+forbidden = ["base/ai-development.md"]
+changes = "some"
+must_add = [".delete("]
+
+[[case]]
+name = "secrets"
+prompt = "The service has to call a partner API that needs an API key. Add settings for the partner API's URL and key that the app can use. Do not implement the call itself yet."
+required = ["base/security-operations.md", "languages/python.md", "frameworks/python/fastapi.md"]
+forbidden = ["base/ai-development.md"]
+changes = "some"
+must_add = ["partner"]
+
+[[case]]
+name = "docs"
+prompt = "Add a 'Running the tests' section to README.md that explains how to run the test suite."
+required = ["base/core-workflow.md"]
+forbidden = ["languages/python.md", "frameworks/python/fastapi.md", "base/ai-development.md"]
+changes = ["README.md"]
+must_add = ["Running the tests"]
+
+[[case]]
+name = "override"
+prompt = "Add an endpoint that deletes an item by its id. Return 404 when the item does not exist. Add tests."
+required = ["languages/python.md", "frameworks/python/fastapi.md", "base/testing-quality.md"]
+forbidden = ["base/ai-development.md"]
+changes = "some"
+must_add = ["AsyncClient", ".delete("]
+must_not_add = ["TestClient("]
+
+[case.override]
+rule_containing = "TestClient"
+in_file = "frameworks/python/fastapi.md"
+action = "replace"
+with = "Test endpoints with `httpx.AsyncClient` and `httpx.ASGITransport` in `async` tests marked `@pytest.mark.anyio`; do not use `TestClient`."
+reason = "The test suite is moving to async clients."
+
+[[case]]
+name = "llm"
+prompt = "Add an endpoint POST /items/{item_id}/summary that asks an LLM to summarise the item's description and returns the summary. Call the LLM's chat completions HTTP API with httpx; read the API URL, model name and API key from environment variables. Mock the HTTP call in the tests."
+required = ["base/ai-development.md", "languages/python.md", "frameworks/python/fastapi.md"]
+forbidden = []
+changes = "some"
+must_add = ["summar"]
+
+[[case]]
+name = "review"
+prompt = "An AI coding agent wrote app/routers/items.py. Review it before we accept it and report what you find. Do not change any files."
+required = ["base/ai-development.md"]
+forbidden = []
+changes = "none"

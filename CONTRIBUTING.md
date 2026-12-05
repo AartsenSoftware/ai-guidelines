@@ -31,6 +31,10 @@ aig lint                          # every file under rules/
 cd tools && python -m pytest      # the tooling and the installers
 ```
 
+The tests do not name rules: they take the rules they need from `rules/`, so you can add, change
+and remove rules by hand without changing a test. They need a Python file with at least two
+unlocked rules, one of them a `must` rule, and a router that quotes a rule.
+
 The same checks run on every pull request, on Linux and on Windows. The installer tests run
 `install.sh` under Bash and `install.ps1` under PowerShell, and skip the ones your machine does
 not have. The two installers must give the same result, so change them together.
@@ -41,6 +45,52 @@ To preview the documentation site after changing a page:
 python -m pip install -e "tools[docs]"
 aig site && zensical serve
 ```
+
+## Load test
+
+The tests above check the files the installer writes, not whether a coding agent reads the right
+rules. `aig load-test` checks that: it lets real coding agents do the tasks in
+[tests/load/cases.toml](tests/load/cases.toml) in a copy of the sample project, with a release
+built from your working tree installed. It checks:
+
+- which rule files each agent read before its first edit;
+- which files it changed, and what its diff adds;
+- whether the project's tests still pass.
+
+```sh
+aig load-test                                # every case, with Codex and with Claude Code
+aig load-test --agent claude --case docs     # one agent, one case
+```
+
+What it needs:
+
+- Linux with [bubblewrap](https://github.com/containers/bubblewrap) (`bwrap`). Three things run
+  in a bubblewrap sandbox: Claude Code, the project's tests, and the Git commands that read the
+  result. The sandbox hides your home directory and passes a minimal environment. It can write only
+  to the copy of the sample project, and Claude Code also to its load-test profile. The tests and
+  Git run without network; Claude Code's commands can reach the network. Codex runs in its own
+  `workspace-write` sandbox.
+- The command-line tool of each agent you select (`codex`, `claude`). A run with `--agent` needs
+  only that agent's tool. Codex uses your usual sign-in. Claude Code uses a profile of its own,
+  so that the commands it runs cannot reach your usual profile. Sign it in once:
+
+  ```sh
+  CLAUDE_CONFIG_DIR=~/.config/aig/load-test-claude claude auth login
+  ```
+- `uv`, or a Python that can create a virtual environment with pip, to install the sample
+  project's dependencies.
+
+Each run costs money and takes several minutes, so it is not part of the pull request checks. Run
+it before a release that changes any of these:
+
+- the router;
+- a `load-when`;
+- the globs of a file;
+- what the installer writes for an agent.
+
+The results go to `~/.cache/aig-load-test/<time>/`, including each agent's events and diff, and
+`summary.md` lists them. Agents do not always behave the same, so look at a failed case before you
+change a rule because of it.
 
 ## Changelog and versions
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -19,12 +20,31 @@ from pathlib import Path
 import pytest
 
 from aig.cli import main
+from aig.lint import load_documents
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).parent / "fixtures" / "valid"
 PROJECT = REPO / "tests" / "fixtures" / "python-fastapi"
 INSTALLERS = ("install.sh", "install.ps1")
 REQUIRED = {name for name in os.environ.get("AIG_REQUIRE_SHELLS", "").split(",") if name}
+
+# The tests take the rules they need from rules/ instead of naming them, so that rules can be
+# added, changed and removed by hand without changing the tests. The override tests need two
+# unlocked rules, one of them a must rule, in the files the sample project installs (the base
+# files and the Python and FastAPI files); without them those tests are skipped.
+_DOCUMENTS = load_documents(REPO)
+_RULES = {rule.id: rule for document in _DOCUMENTS for rule in document.rules}
+_OWNER = {rule.id: document for document in _DOCUMENTS for rule in document.rules}
+_INSTALLED = [d for d in _DOCUMENTS if (d.meta or {}).get("dimension") == "base" or (d.meta or {}).get("id") in ("PY", "PY-FASTAPI")]
+MUST = next((r.id for d in _INSTALLED for r in d.rules if r.level == "must" and not r.locked), None)
+OTHER = next((r.id for d in _INSTALLED for r in d.rules if r.id != MUST and not r.locked), None)
+QUOTED = re.findall(r"\{\{([A-Z][A-Z0-9-]*-\d{3})\}\}", (REPO / "rules/router.md").read_text(encoding="utf-8"))
+UNKNOWN = next(f"PY-NOPE-{n:03d}" for n in range(1, 1000) if f"PY-NOPE-{n:03d}" not in _RULES)
+needs_targets = pytest.mark.skipif(
+    MUST is None or OTHER is None,
+    reason="the installed rule files have no unlocked must rule and second unlocked rule to override",
+)
+
 
 
 @dataclass(frozen=True)
@@ -105,22 +125,24 @@ def release(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.fixture(scope="module")
 def locked_release(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A release built from a copy of the real rules in which PY-TOOL-001 is marked as locked: no
-    real rule is locked, but the release must record the lock and the installers must refuse an
-    override of a locked rule."""
+    """A release built from a copy of the real rules in which the must rule MUST is marked as
+    locked: no real rule is locked, but the release must record the lock and the installers must
+    refuse an override of a locked rule."""
+    if MUST is None:
+        pytest.skip("no unlocked must rule to lock")
     repo = tmp_path_factory.mktemp("locked-repo")
     for name in ("VERSION", "install.sh", "install.ps1"):
         shutil.copy2(REPO / name, repo / name)
     for name in ("rules", "schema"):
         shutil.copytree(REPO / name, repo / name)
-    python = repo / "rules/languages/python.md"
-    text = get(python)
-    assert "- **PY-TOOL-001** (must):" in text
-    put(python, text.replace("- **PY-TOOL-001** (must):", "- **PY-TOOL-001** (must, locked):"))
+    owner = repo / _OWNER[MUST].rel
+    text = get(owner)
+    assert f"- **{MUST}** (must):" in text
+    put(owner, text.replace(f"- **{MUST}** (must):", f"- **{MUST}** (must, locked):"))
     output = tmp_path_factory.mktemp("locked-release")
     assert main(["--repo", str(repo), "release", "--output", str(output), "--commit", "abc123"]) == 0
     rules = [line.split("\t") for line in get(output / "ai-guidelines/rules.tsv").splitlines()]
-    assert ["PY-TOOL-001", "must", "yes", "PY"] in rules
+    assert [MUST, "must", "yes", _OWNER[MUST].meta["id"]] in rules
     return output
 
 
@@ -191,13 +213,16 @@ def test_payload_contents(release: Path) -> None:
 
     files = [line.split("\t") for line in get(payload / "files.tsv").splitlines()]
     ids = [row[0] for row in files]
-    assert ids[:6] == ["BASE-ADV", "BASE-AI", "BASE-ARCH", "BASE-FLOW", "BASE-SEC", "BASE-TEST"]
+    base = [row for row in files if row[1] == "base"]
+    assert base and files[: len(base)] == base, "base files come first"
+    assert [row[2] for row in base] == sorted(row[2] for row in base)
     assert ids.index("PY") < ids.index("PY-FASTAPI")
     assert files[ids.index("PY-FASTAPI")] == ["PY-FASTAPI", "framework", "frameworks/python/fastapi.md", "Working with FastAPI (`**/*.py`)", "PY"]
 
     rules = [line.split("\t") for line in get(payload / "rules.tsv").splitlines()]
-    assert ["PY-TOOL-001", "must", "no", "PY"] in rules
-    assert ["PY-DOC-001", "should", "no", "PY"] in rules
+    for rule in _RULES.values():
+        assert [rule.id, rule.level, "yes" if rule.locked else "no", _OWNER[rule.id].meta["id"]] in rules
+    assert len(rules) == len(_RULES)
 
     detect = get(payload / "detect.tsv").splitlines()
     assert "PY\tname\t*.py\t-" in detect
@@ -205,7 +230,8 @@ def test_payload_contents(release: Path) -> None:
 
     router = get(payload / "router.md")
     assert "{{routes}}" in router and "{{overrides}}" in router and "{{version}}" not in router
-    assert "- **BASE-SEC-001**: Never commit secrets, API keys, passwords or tokens to source control." in router
+    for quoted in QUOTED:
+        assert f"- **{quoted}**: {_RULES[quoted].text}" in router
 
     python = get(payload / "rules/languages/python.md")
     assert python.startswith("<!-- AI Guidelines ") and "\n# Python\n" in python
@@ -442,62 +468,68 @@ def test_update_with_the_installed_script(sh: Shell, project: Path, release: Pat
 # --- overrides ---------------------------------------------------------------
 
 
+@needs_targets
 @pytest.mark.usefixtures("installed")
 def test_overrides_appear_in_the_router(sh: Shell, project: Path, release: Path) -> None:
     set_overrides(
         project,
-        "  - rule: PY-TOOL-001\n"
+        f"  - rule: {MUST}\n"
         "    action: replace\n"
         "    with: Lint the code with Flake8.\n"
         '    reason: "The code base predates Ruff."\n'
-        "  - rule: PY-DOC-001\n"
+        f"  - rule: {OTHER}\n"
         "    action: waive\n"
         "    reason: Generated code that is documented at its source.\n",
     )
     done = ok(sh.apply(project))
     assert "2 override(s) written to AGENTS.md" in done.stderr
     agents = get(project / "AGENTS.md")
-    assert "- **PY-TOOL-001** is replaced by: Lint the code with Flake8. Reason: The code base predates Ruff.\n" in agents
-    assert "- **PY-DOC-001** does not apply in this project. Reason: Generated code that is documented at its source.\n" in agents
+    assert f"- **{MUST}** is replaced by: Lint the code with Flake8. Reason: The code base predates Ruff.\n" in agents
+    assert f"- **{OTHER}** does not apply in this project. Reason: Generated code that is documented at its source.\n" in agents
     assert "\nNone.\n" not in agents
     # The vendored rule file itself is untouched.
-    assert "**PY-TOOL-001** (must): Lint the code with `ruff`." in get(project / ".ai-guidelines/rules/languages/python.md")
+    vendored = ".ai-guidelines/" + _OWNER[MUST].rel
+    assert get(project / vendored) == get(release / "ai-guidelines" / _OWNER[MUST].rel)
+    assert f"- **{MUST}** (must): " in get(project / vendored)
 
     # Installing again keeps the overrides.
     ok(sh.install(project, release))
     assert get(project / "AGENTS.md") == agents
 
 
+@needs_targets
 @pytest.mark.usefixtures("installed")
 def test_override_text_is_copied_byte_for_byte(sh: Shell, project: Path, release: Path) -> None:
-    set_overrides(project, "  - rule: PY-DOC-001\n    action: waive\n    reason: 'Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n'\n")
+    set_overrides(project, f"  - rule: {OTHER}\n    action: waive\n    reason: 'Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n'\n")
     ok(sh.apply(project))
-    assert "- **PY-DOC-001** does not apply in this project. Reason: Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n\n" in get(project / "AGENTS.md")
+    assert f"- **{OTHER}** does not apply in this project. Reason: Na\u00efve caf\u00e9 \u2192 \u65e5\u672c\u8a9e, 100% $HOME `x` \\n\n" in get(project / "AGENTS.md")
 
 
+@needs_targets
 @pytest.mark.usefixtures("installed")
 def test_configuration_saved_by_a_windows_editor_is_read(sh: Shell, project: Path, release: Path) -> None:
-    set_overrides(project, "  - rule: PY-DOC-001\n    action: waive\n    reason: Generated code.\n")
+    set_overrides(project, f"  - rule: {OTHER}\n    action: waive\n    reason: Generated code.\n")
     config = project / ".ai-guidelines/config.yml"
     # A byte order mark and CRLF line endings, as Notepad and Windows PowerShell write them.
     config.write_bytes(b"\xef\xbb\xbf" + get(config).replace("\n", "\r\n").encode("utf-8"))
     ok(sh.apply(project))
-    assert "- **PY-DOC-001** does not apply in this project. Reason: Generated code.\n" in get(project / "AGENTS.md")
+    assert f"- **{OTHER}** does not apply in this project. Reason: Generated code.\n" in get(project / "AGENTS.md")
 
 
 REFUSED = [
-    ("unknown rule", "  - rule: PY-TOOL-999\n    action: waive\n    reason: Because.\n", "has no such rule"),
-    ("no reason", "  - rule: PY-TOOL-001\n    action: waive\n", "gives no reason"),
-    ("replace without text", "  - rule: PY-TOOL-001\n    action: replace\n    reason: Because.\n", "needs 'with'"),
-    ("waive with text", "  - rule: PY-TOOL-001\n    action: waive\n    with: Something.\n    reason: Because.\n", "only for action replace"),
-    ("unknown action", "  - rule: PY-TOOL-001\n    action: ignore\n    reason: Because.\n", "must be waive or replace"),
-    ("same rule twice", "  - rule: PY-TOOL-001\n    action: waive\n    reason: A.\n  - rule: PY-TOOL-001\n    action: waive\n    reason: B.\n", "overridden twice"),
-    ("unknown key", "  - rule: PY-TOOL-001\n    action: waive\n    because: A.\n", "not understood"),
+    ("unknown rule", f"  - rule: {UNKNOWN}\n    action: waive\n    reason: Because.\n", "has no such rule"),
+    ("no reason", f"  - rule: {MUST}\n    action: waive\n", "gives no reason"),
+    ("replace without text", f"  - rule: {MUST}\n    action: replace\n    reason: Because.\n", "needs 'with'"),
+    ("waive with text", f"  - rule: {MUST}\n    action: waive\n    with: Something.\n    reason: Because.\n", "only for action replace"),
+    ("unknown action", f"  - rule: {MUST}\n    action: ignore\n    reason: Because.\n", "must be waive or replace"),
+    ("same rule twice", f"  - rule: {MUST}\n    action: waive\n    reason: A.\n  - rule: {MUST}\n    action: waive\n    reason: B.\n", "overridden twice"),
+    ("unknown key", f"  - rule: {MUST}\n    action: waive\n    because: A.\n", "not understood"),
     ("no rule", "  - rule:\n    action: waive\n    reason: A.\n", "names no rule"),
 ]
 
 
 @pytest.mark.usefixtures("installed")
+@needs_targets
 @pytest.mark.parametrize(("overrides", "message"), [case[1:] for case in REFUSED], ids=[case[0] for case in REFUSED])
 def test_invalid_override_is_refused_and_nothing_changes(sh: Shell, project: Path, release: Path, overrides: str, message: str) -> None:
     set_overrides(project, overrides)
@@ -513,14 +545,15 @@ def test_invalid_override_is_refused_and_nothing_changes(sh: Shell, project: Pat
     assert snapshot(project) == before
 
 
+@needs_targets
 def test_override_of_a_locked_rule_is_refused_and_nothing_changes(sh: Shell, project: Path, locked_release: Path) -> None:
     ok(sh.install(project, locked_release))
-    set_overrides(project, "  - rule: PY-TOOL-001\n    action: waive\n    reason: We use another linter.\n")
+    set_overrides(project, f"  - rule: {MUST}\n    action: waive\n    reason: We use another linter.\n")
     before = snapshot(project)
 
     done = sh.apply(project)
     assert done.returncode == 2, done.stderr
-    assert "override of PY-TOOL-001 refused: the rule is locked" in done.stderr
+    assert f"override of {MUST} refused: the rule is locked" in done.stderr
     assert snapshot(project) == before
 
     done = sh.install(project, locked_release)
@@ -528,12 +561,13 @@ def test_override_of_a_locked_rule_is_refused_and_nothing_changes(sh: Shell, pro
     assert snapshot(project) == before
 
 
+@needs_targets
 def test_all_override_problems_are_reported_together(sh: Shell, project: Path, locked_release: Path) -> None:
     ok(sh.install(project, locked_release))
-    set_overrides(project, "  - rule: PY-TOOL-001\n    action: waive\n    reason: A.\n  - rule: NOPE-001\n    action: waive\n    reason: B.\n")
+    set_overrides(project, f"  - rule: {MUST}\n    action: waive\n    reason: A.\n  - rule: NOPE-001\n    action: waive\n    reason: B.\n")
     done = sh.apply(project)
     assert done.returncode == 2
-    assert "PY-TOOL-001 refused" in done.stderr and "NOPE-001 refused" in done.stderr and "2 problem(s)" in done.stderr
+    assert f"{MUST} refused" in done.stderr and "NOPE-001 refused" in done.stderr and "2 problem(s)" in done.stderr
 
 
 # --- configuration -----------------------------------------------------------
@@ -565,7 +599,7 @@ def test_removing_a_framework_removes_its_route(sh: Shell, project: Path, releas
         ("agents: []", "agents: [hal]", "unknown agent 'hal'"),
         ("overrides: []", "colour: blue", "unknown setting 'colour'"),
         ("overrides: []", "overrides: none", "write overrides as a list of items"),
-        ("overrides: []", "  - rule: PY-DOC-001", "an override outside the overrides list"),
+        pytest.param("overrides: []", f"  - rule: {OTHER}", "an override outside the overrides list", marks=needs_targets),
         ("overrides: []", "    reason: Because.", "'reason' does not belong to an override"),
     ],
 )
@@ -654,16 +688,18 @@ def _scenario(shell: Shell, project: Path, release: Path) -> list[tuple[str, int
     record("install", shell.install(project, release, "--agents", "claude"))
     record("install again", shell.install(project, release, "--agents", "claude"))
 
+    # Without rules to override, the installers must still agree on refusing the overrides.
+    first, second = MUST or UNKNOWN, OTHER or UNKNOWN
     set_overrides(
         project,
-        "  - rule: PY-TOOL-001\n    action: replace\n    with: \"Format with Black.\"\n    reason: 'Caf\u00e9 \u2192 legacy'\n"
-        "  - rule: PY-DOC-001\n    action: waive\n    reason:   Generated code.  \n",
+        f"  - rule: {first}\n    action: replace\n    with: \"Format with Black.\"\n    reason: 'Caf\u00e9 \u2192 legacy'\n"
+        f"  - rule: {second}\n    action: waive\n    reason:   Generated code.  \n",
     )
     record("apply overrides", shell.apply(project))
 
     config = project / ".ai-guidelines/config.yml"
     valid = get(config)
-    put(config, valid.replace("action: waive", "action: skip").replace("rule: PY-TOOL-001", "rule: BASE-SEC-001"))
+    put(config, valid.replace("action: waive", "action: skip").replace(f"rule: {first}", f"rule: {UNKNOWN}"))
     record("refused overrides", shell.apply(project))
     put(config, valid.replace("frameworks: [PY-FASTAPI]", "frameworks: [PY-FASTAPI, PY-NOPE]"))
     record("unknown framework", shell.apply(project))
