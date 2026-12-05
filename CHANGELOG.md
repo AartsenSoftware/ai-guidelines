@@ -6,7 +6,11 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
-Needs a patch release. The installers give the same result as before, and the rules do not change.
+## 0.2.1
+
+Each release is now tested with the documented install commands, and `install.sh` is faster,
+most of all in Git Bash on Windows. The installers give the same result as before, and the rules
+do not change.
 
 ### Added
 
