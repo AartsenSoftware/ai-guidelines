@@ -119,7 +119,7 @@ ai-guidelines/
 │   ├── frameworks/
 │   │   └── python/  typescript/  java/
 │   └── reference/               # tier 2, mirrors the structure above
-├── schema/rule.schema.json
+├── schema/                     # rule.schema.json, releases.schema.json
 ├── adapters/                    # templates per agent format
 ├── tools/                       # Python: linter, generators, coverage matrix
 ├── install.sh  install.ps1
@@ -260,7 +260,10 @@ releases ship when ready.
 ### 5.2 The `check` command
 
 `releases.json` is published at a fixed public URL. It lists the latest version and, for each
-major release, its date, grace period and reason.
+major release, its date, grace period and reason. The list is kept by hand in the repository root
+and published as an asset of each release, with a plain-text copy `releases.tsv` that the
+installers read without a JSON parser; the latest release's copy is at
+`https://github.com/AartsenSoftware/ai-guidelines/releases/latest/download/releases.json`.
 
 | Situation | Result | Exit code |
 |---|---|---|
@@ -320,7 +323,7 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 | 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | Done |
 | 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | Done: 6 base files, 9 languages and the five-framework starter set, with rules converted from centralized-rules and the owner decisions in section 9. Accepted as they are: the C#, Java and Rust files are thin because upstream says little about them, and 90 upstream statements did not fit the size budget of their files |
 | 5 – Agent adapters | The `CLAUDE.md` import of `AGENTS.md` for Claude Code; native formats for Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | In progress: Claude Code is done. In the control run of its load test, with the `CLAUDE.md` import and no native rules, Claude read the Python and FastAPI rules before editing; native rules for it failed their test and were dropped (section 4.1). Cursor and GitHub Copilot follow when access for their load tests is arranged; each gets a release of its own |
-| 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
+| 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | In progress: `releases.json` is kept in the repository and published with each release |
 | 7 – Hardening | Load tests per agent, supply-chain controls, review of the repository for internal information | See the security section; no open findings | In progress: the load tests for Codex and Claude Code are done. `aig load-test` gives both agents six tasks in the sample project and checks which rule files they read before their first edit; in its last run all twelve passed (see CONTRIBUTING.md). The load tests for Cursor and GitHub Copilot come with their adapters in Phase 5. The supply-chain controls and the review for internal information are open |
 | 8 – Launch | Release 1.0.0, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
 | 9 – Operation | Change proposal process, CODEOWNERS per dimension, deprecation policy, adoption overview including overrides per project | Ongoing | |
