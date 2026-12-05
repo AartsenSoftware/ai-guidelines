@@ -24,8 +24,8 @@ TARGET=".ai-guidelines"
 CONFIG="$TARGET/config.yml"
 START_MARK="<!-- ai-guidelines:start -->"
 END_MARK="<!-- ai-guidelines:end -->"
-TAB="$(printf '\t')"
-CR="$(printf '\r')"
+TAB=$'\t'
+CR=$'\r'
 
 WORK=""
 SRC=""          # directory holding VERSION, router.md and the .tsv tables
@@ -57,17 +57,24 @@ Documentation: https://aartsensoftware.github.io/ai-guidelines/
 USAGE
 }
 
-sha256() {
+# Starting a program is slow in Git Bash on Windows, so the helpers below use Bash itself where
+# they can, and checksums are computed for many files at once.
+
+sha256() { # prints "<checksum> <file>" for every file given
   if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$1" | cut -d' ' -f1
+    sha256sum -- "$@"
   elif command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 "$1" | cut -d' ' -f1
+    shasum -a 256 -- "$@"
   else
     die "neither sha256sum nor shasum is available"
   fi
 }
 
-trim() { printf '%s' "$1" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'; }
+trim() { # prints $1 without the white space around it
+  local value="$1"
+  value="${value#"${value%%[![:space:]]*}"}"
+  printf '%s' "${value%"${value##*[![:space:]]}"}"
+}
 
 # --- release payload ---------------------------------------------------------
 
@@ -81,6 +88,10 @@ verify() { # $1 = archive, $2 = checksum file
   local expected actual
   expected="$(cut -d' ' -f1 < "$2")"
   actual="$(sha256 "$1")"
+  # sha256sum puts a backslash in front of the checksum when the file name has one.
+  actual="${actual%% *}"
+  actual="${actual#\\}"
+  [ -n "$actual" ] || die "could not compute the checksum of $1"
   if [ "$expected" != "$actual" ]; then
     die "checksum mismatch for $1: expected $expected, got $actual"
   fi
@@ -124,7 +135,23 @@ check_source() {
 }
 
 file_field() { # $1 = file id, $2 = column number in files.tsv
-  awk -F "$TAB" -v id="$1" -v col="$2" '$1 == id { print $col; exit }' "$SRC/files.tsv"
+  local id dimension path condition extends
+  while IFS="$TAB" read -r id dimension path condition extends || [ -n "$id" ]; do
+    if [ "$id" = "$1" ]; then
+      case "$2" in
+        1) printf '%s\n' "$id" ;;
+        2) printf '%s\n' "$dimension" ;;
+        3) printf '%s\n' "$path" ;;
+        4) printf '%s\n' "$condition" ;;
+        5) printf '%s\n' "$extends" ;;
+      esac
+      return
+    fi
+  done < "$SRC/files.tsv"
+}
+
+read_version() { # sets VERSION_TEXT to the first line of $SRC/VERSION
+  IFS= read -r VERSION_TEXT < "$SRC/VERSION" || true
 }
 
 # --- detection ---------------------------------------------------------------
@@ -161,17 +188,20 @@ parse_list() { # "[A, B]" -> "A B"; fails on anything else
   case "$value" in "["*"]") ;; *) return 1 ;; esac
   value="${value#\[}"
   value="${value%\]}"
-  trim "$(printf '%s' "$value" | tr ',' ' ' | tr -s ' ')"
+  value="${value//,/ }"
+  while [[ "$value" == *"  "* ]]; do value="${value//  / }"; done
+  trim "$value"
 }
 
 unquote() {
-  local value
-  value="$(trim "$1")"
+  local value="$1"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
   case "$value" in
     \"*\") value="${value#\"}"; value="${value%\"}" ;;
     \'*\') value="${value#\'}"; value="${value%\'}" ;;
   esac
-  printf '%s' "$value" | tr '\t' ' '
+  printf '%s' "${value//$TAB/ }"
 }
 
 flush_override() { # appends the override being read, if any, to the overrides table
@@ -183,7 +213,7 @@ flush_override() { # appends the override being read, if any, to the overrides t
 }
 
 read_config() { # fills CONF_* and $WORK/overrides.tsv from config.yml
-  local line number=0 in_overrides=no key value
+  local line number=0 in_overrides=no key value bare
   local top='^([a-z]+):[[:space:]]*(.*)$'
   local item='^[[:space:]][[:space:]]-[[:space:]]rule:[[:space:]]*(.*)$'
   local field='^[[:space:]][[:space:]][[:space:]][[:space:]](action|with|reason):[[:space:]]*(.*)$'
@@ -195,7 +225,8 @@ read_config() { # fills CONF_* and $WORK/overrides.tsv from config.yml
     # An editor on Windows may have put a byte order mark in front of the first line.
     if [ "$number" = 1 ]; then line="${line#$'\xef\xbb\xbf'}"; fi
     line="${line%$'\r'}"
-    case "$(trim "$line")" in "" | "#"*) continue ;; esac
+    bare="${line#"${line%%[![:space:]]*}"}"
+    case "$bare" in "" | "#"*) continue ;; esac
 
     if [[ "$line" =~ $item ]]; then
       [ "$in_overrides" = yes ] || invalid "$CONFIG line $number: an override outside the overrides list"
@@ -233,7 +264,6 @@ read_config() { # fills CONF_* and $WORK/overrides.tsv from config.yml
 }
 
 write_config() { # first installation only
-  local list
   mkdir -p "$TARGET"
   {
     printf '# AI Guidelines configuration.\n'
@@ -241,12 +271,9 @@ write_config() { # first installation only
     printf '#   bash .ai-guidelines/ai-guidelines.sh apply\n'
     printf '#   PowerShell: .ai-guidelines/ai-guidelines.ps1 apply\n'
     printf '# Documentation: https://aartsensoftware.github.io/ai-guidelines/\n\n'
-    list="$(printf '%s' "$CONF_LANGUAGES" | sed 's/ /, /g')"
-    printf 'languages: [%s]\n' "$list"
-    list="$(printf '%s' "$CONF_FRAMEWORKS" | sed 's/ /, /g')"
-    printf 'frameworks: [%s]\n' "$list"
-    list="$(printf '%s' "$CONF_AGENTS" | sed 's/ /, /g')"
-    printf 'agents: [%s]\n\n' "$list"
+    printf 'languages: [%s]\n' "${CONF_LANGUAGES// /, }"
+    printf 'frameworks: [%s]\n' "${CONF_FRAMEWORKS// /, }"
+    printf 'agents: [%s]\n\n' "${CONF_AGENTS// /, }"
     printf '# Overrides waive or replace a rule for this project. Each needs a reason.\n'
     printf '# Locked rules cannot be overridden. Write every value on one line.\n'
     printf '#\n'
@@ -272,12 +299,14 @@ select_files() { # sets SELECTED from the configuration, adding what the choices
     [ "$(file_field "$id" 2)" = framework ] || missing="$missing framework:$id"
   done
   if [ -n "$missing" ]; then
-    invalid "$CONFIG names rule files that version $(cat "$SRC/VERSION") does not have:$missing"
+    read_version
+    invalid "$CONFIG names rule files that version $VERSION_TEXT does not have:$missing"
   fi
   while [ "$changed" = yes ]; do
     changed=no
     for id in $wanted; do
-      parents="$(file_field "$id" 5 | tr ',' ' ')"
+      parents="$(file_field "$id" 5)"
+      parents="${parents//,/ }"
       for parent in $parents; do
         [ "$parent" = "-" ] && continue
         case "$wanted" in *" $parent "*) ;; *) wanted="$wanted$parent "; changed=yes ;; esac
@@ -305,15 +334,19 @@ validate_agents() {
 }
 
 validate_overrides() {
-  local line rule action with reason found locked problems=0 seen=" "
+  local line rule action with reason found locked problems=0 seen=" " r_id r_locked
+  read_version
   while IFS="$TAB" read -r line rule action with reason; do
-    found="$(awk -F "$TAB" -v id="$rule" '$1 == id { print $3; exit }' "$SRC/rules.tsv")"
+    found=""
+    while IFS="$TAB" read -r r_id _ r_locked _ || [ -n "$r_id" ]; do
+      if [ "$r_id" = "$rule" ]; then found="$r_locked"; break; fi
+    done < "$SRC/rules.tsv"
     locked="$found"
     if [ "$rule" = "-" ]; then
       note "$CONFIG line $line: the override names no rule"; problems=$((problems + 1)); continue
     fi
     if [ -z "$found" ]; then
-      note "$CONFIG line $line: override of $rule refused: version $(cat "$SRC/VERSION") has no such rule"
+      note "$CONFIG line $line: override of $rule refused: version $VERSION_TEXT has no such rule"
       problems=$((problems + 1)); continue
     fi
     if [ "$locked" = yes ]; then
@@ -348,22 +381,28 @@ validate_overrides() {
 # --- writing into the project ------------------------------------------------
 
 copy_release() { # copies the selected rule files and the release tables into the project
-  local id path
+  local id path folder i
+  local -a paths=() folders=("$TARGET/rules" "$TARGET/release")
   [ -f "$SRC/ai-guidelines.sh" ] || die "$SRC is not a release of the guidelines: ai-guidelines.sh is missing"
   rm -rf "$TARGET/rules" "$TARGET/release"
-  mkdir -p "$TARGET/rules" "$TARGET/release"
   for id in $SELECTED; do
     path="$(file_field "$id" 3)"
-    mkdir -p "$TARGET/rules/$(dirname "$path")"
+    case "$path" in */*) folder="${path%/*}" ;; *) folder="." ;; esac
+    paths[${#paths[@]}]="$path"
+    folders[${#folders[@]}]="$TARGET/rules/$folder"
+    if [ -f "$SRC/rules/reference/$path" ]; then folders[${#folders[@]}]="$TARGET/rules/reference/$folder"; fi
+  done
+  mkdir -p "${folders[@]}"
+  i=0
+  while [ "$i" -lt "${#paths[@]}" ]; do
+    path="${paths[$i]}"
     cp "$SRC/rules/$path" "$TARGET/rules/$path"
     if [ -f "$SRC/rules/reference/$path" ]; then
-      mkdir -p "$TARGET/rules/reference/$(dirname "$path")"
       cp "$SRC/rules/reference/$path" "$TARGET/rules/reference/$path"
     fi
+    i=$((i + 1))
   done
-  for id in VERSION COMMIT router.md files.tsv detect.tsv rules.tsv; do
-    cp "$SRC/$id" "$TARGET/release/$id"
-  done
+  cp "$SRC/VERSION" "$SRC/COMMIT" "$SRC/router.md" "$SRC/files.tsv" "$SRC/detect.tsv" "$SRC/rules.tsv" "$TARGET/release/"
   # The script goes in by renaming: Bash may be reading this very file, and would carry on
   # at the same position in a file that was overwritten in place.
   cp "$SRC/ai-guidelines.sh" "$TARGET/ai-guidelines.sh.new"
@@ -479,23 +518,32 @@ Project-specific instructions go outside the managed block below."
 }
 
 write_lock() {
-  local file first=yes
+  local file digest commit i=0
+  local -a files=()
+  read_version
+  IFS= read -r commit < "$SRC/COMMIT" || true
+  find "$TARGET/rules" "$TARGET/release" "$TARGET"/ai-guidelines.* -type f | LC_ALL=C sort > "$WORK/lock.files"
+  while IFS= read -r file; do files[${#files[@]}]="$file"; done < "$WORK/lock.files"
   {
-    printf '{\n  "version": "%s",\n  "commit": "%s",\n  "files": {' "$(cat "$SRC/VERSION")" "$(cat "$SRC/COMMIT")"
-    find "$TARGET/rules" "$TARGET/release" "$TARGET"/ai-guidelines.* -type f | LC_ALL=C sort | while IFS= read -r file; do
-      if [ "$first" = yes ]; then first=no; else printf ','; fi
-      printf '\n    "%s": "%s"' "${file#"$TARGET"/}" "$(sha256 "$file")"
+    printf '{\n  "version": "%s",\n  "commit": "%s",\n  "files": {' "$VERSION_TEXT" "$commit"
+    # sha256sum prints one line for each file, in the order the files were given.
+    sha256 "${files[@]}" | while read -r digest _; do
+      if [ "$i" -gt 0 ]; then printf ','; fi
+      printf '\n    "%s": "%s"' "${files[$i]#"$TARGET"/}" "${digest#\\}"
+      i=$((i + 1))
     done
     printf '\n  }\n}\n'
   } > "$TARGET/lock.json"
 }
 
 summary() {
-  local id
-  note "version $(cat "$SRC/VERSION") is in place"
+  local id count=0 line
+  read_version
+  note "version $VERSION_TEXT is in place"
   for id in $SELECTED; do note "  $id  $TARGET/rules/$(file_field "$id" 3)"; done
   if [ -s "$WORK/overrides.tsv" ]; then
-    note "  $(wc -l < "$WORK/overrides.tsv" | tr -d ' ') override(s) written to AGENTS.md"
+    while IFS= read -r line; do count=$((count + 1)); done < "$WORK/overrides.tsv"
+    note "  $count override(s) written to AGENTS.md"
   fi
 }
 
@@ -507,7 +555,7 @@ cmd_install() {
     case "$1" in
       --from) [ $# -ge 2 ] || die "--from needs a path"; from="$2"; shift 2 ;;
       --version) [ $# -ge 2 ] || die "--version needs a version"; version="${2#v}"; shift 2 ;;
-      --agents) [ $# -ge 2 ] || die "--agents needs a list"; agents="$(printf '%s' "$2" | tr ',' ' ')"; shift 2 ;;
+      --agents) [ $# -ge 2 ] || die "--agents needs a list"; agents="${2//,/ }"; shift 2 ;;
       *) die "unknown option $1; see: $0 help" ;;
     esac
   done
