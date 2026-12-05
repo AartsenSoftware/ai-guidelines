@@ -1,0 +1,22 @@
+{
+  "$schema": "./schema/releases.schema.json",
+  "releases": [
+    { "version": "0.1.0", "date": "2026-12-04" },
+    { "version": "0.2.0", "date": "2026-12-04" },
+    { "version": "0.2.1", "date": "2026-12-05" },
+    {
+      "version": "0.3.0",
+      "date": "2026-12-05",
+      "mandatory": {
+        "reason": "Every rule was replaced by rules converted from centralized-rules, and the rule IDs start again at 001; check your overrides."
+      }
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-05",
+      "mandatory": {
+        "reason": "Every entry point reachable over a network must require authentication unless it must be public (BASE-SEC-024), and agents ask before adding or changing one in a project without authentication (BASE-SEC-103)."
+      }
+    }
+  ]
+}

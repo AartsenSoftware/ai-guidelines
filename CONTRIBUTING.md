@@ -102,6 +102,20 @@ Add a line under "Unreleased" in [CHANGELOG.md](CHANGELOG.md) and say which bump
 | Minor | New or changed content that can wait |
 | Patch | Wording, typos, examples |
 
+### Making a release
+
+A release is a pull request that sets the new version, followed by a tag on `main`:
+
+1. Set [VERSION](VERSION) to the new version and rename "Unreleased" in the changelog to it.
+2. Add the release at the end of [releases.json](releases.json), with the day you will tag it (in UTC).
+   The `check` command reads this list from the latest release to tell projects that they are
+   behind. Give a major release (before 1.0.0: a minor release that would have been major) a
+   `mandatory` entry with a one-sentence `reason`, and `grace-days` when the grace period is not
+   the default 7 days; use 0 for an urgent release. `aig release` refuses a list that does not
+   match VERSION and the changelog headings, or a date after the build day.
+3. After the merge, tag the merge commit (`git tag v1.2.0 && git push origin v1.2.0`). The
+   Release workflow builds the release and publishes it with `releases.json` and `releases.tsv`.
+
 ## Licence of contributions
 
 By contributing you agree that your contribution is licensed under the licences of this

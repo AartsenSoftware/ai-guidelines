@@ -23,6 +23,13 @@ No version bump: the rules do not change.
 
 ### Added
 
+- `releases.json` lists every release with its date, and marks the releases every project must
+  update to with a reason and a grace period (7 days unless the release says otherwise). 0.3.0
+  and 0.4.0 are marked, because they would have been major releases. `aig release` checks the list
+  against VERSION and the changelog, and the Release workflow publishes it, with a plain-text copy
+  `releases.tsv` for the installers, as assets of each release. No version bump on its own: the
+  rules and the installers do not change. The `check` command that will read it is a minor
+  change.
 - `aig load-test`: lets Codex and Claude Code do the tasks in `tests/load/cases.toml` in the
   sample project with a release built from the working tree, and checks which rule files they read
   before their first edit, which files they changed and whether the project's tests pass. It runs

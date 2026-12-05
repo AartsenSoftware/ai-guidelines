@@ -131,7 +131,7 @@ def locked_release(tmp_path_factory: pytest.TempPathFactory) -> Path:
     if MUST is None:
         pytest.skip("no unlocked must rule to lock")
     repo = tmp_path_factory.mktemp("locked-repo")
-    for name in ("VERSION", "install.sh", "install.ps1"):
+    for name in ("VERSION", "CHANGELOG.md", "releases.json", "install.sh", "install.ps1"):
         shutil.copy2(REPO / name, repo / name)
     for name in ("rules", "schema"):
         shutil.copytree(REPO / name, repo / name)
@@ -259,8 +259,14 @@ def test_archive_matches_checksum_and_payload(release: Path) -> None:
 def test_release_is_refused_when_the_rules_do_not_lint(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     shutil.copytree(FIXTURE, tmp_path, dirs_exist_ok=True)
     (tmp_path / "schema").mkdir()
-    shutil.copy(REPO / "schema" / "rule.schema.json", tmp_path / "schema")
+    for schema in ("rule.schema.json", "releases.schema.json"):
+        shutil.copy(REPO / "schema" / schema, tmp_path / "schema")
     put(tmp_path / "VERSION", "1.0.0\n")
+    put(tmp_path / "CHANGELOG.md", "# Changelog\n\n## 1.0.0\n\nThe first release.\n")
+    put(
+        tmp_path / "releases.json",
+        '{"releases": [{"version": "1.0.0", "date": "2026-01-01", "mandatory": {"reason": "The first release."}}]}\n',
+    )
     for installer in INSTALLERS:
         shutil.copy(REPO / installer, tmp_path / installer)
     assert main(["--repo", str(tmp_path), "release", "--output", str(tmp_path / "dist" / "release")]) == 0

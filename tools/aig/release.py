@@ -13,6 +13,9 @@ Payload layout (inside `ai-guidelines/`):
     rules/            rule files without frontmatter, and their reference files
     ai-guidelines.sh  the Bash installer itself, kept in the project for `apply`
     ai-guidelines.ps1 the PowerShell installer, likewise
+
+Next to the archive, outside the payload, go releases.json and releases.tsv: the release list that
+`check` reads (see releases.py).
 """
 
 from __future__ import annotations
@@ -21,8 +24,10 @@ import hashlib
 import re
 import shutil
 import tarfile
+from datetime import UTC, date, datetime
 from pathlib import Path
 
+from . import releases
 from .model import LINK, ROUTER, RULE, RULE_REF, Document, strip_inline_code
 
 MARKER = ".aig-release"
@@ -39,10 +44,14 @@ class ReleaseError(Exception):
     pass
 
 
-def build(repo: Path, output: Path, documents: list[Document], commit: str) -> Path:
-    """Write the payload, its archive and checksum, and the installer into `output`."""
+def build(repo: Path, output: Path, documents: list[Document], commit: str, today: date | None = None) -> Path:
+    """Write the payload, its archive and checksum, the installers and the release list into `output`."""
     repo = repo.resolve()
     version = (repo / "VERSION").read_text(encoding="utf-8").strip()
+    try:
+        release_list = releases.load(repo, version, today or datetime.now(UTC).date())
+    except releases.ReleasesError as error:
+        raise ReleaseError(str(error)) from None
     rule_docs = sorted(
         (d for d in documents if d.kind == RULE and d.id), key=lambda d: (_ORDER[d.dimension], d.id)
     )
@@ -92,6 +101,8 @@ def build(repo: Path, output: Path, documents: list[Document], commit: str) -> P
         tar.add(payload, arcname=PAYLOAD, filter=_normalise)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     _write(output / f"{ARCHIVE}.sha256", f"{digest}  {ARCHIVE}")
+    _write(output / releases.SOURCE, releases.render_json(release_list))
+    _write(output / "releases.tsv", _table(releases.rows(release_list)))
     return payload
 
 

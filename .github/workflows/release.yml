@@ -1,7 +1,9 @@
 name: Release
 
 # Pushing a tag such as v0.1.0 publishes that version: the release archive, its
-# checksum and the two installers become assets of a GitHub release.
+# checksum, the two installers and the release list (releases.json and releases.tsv)
+# become assets of a GitHub release. `check` in installed projects reads the release
+# list of the latest release.
 
 on:
   push:
@@ -56,6 +58,8 @@ jobs:
             dist/release/ai-guidelines.tar.gz.sha256 \
             dist/release/install.sh \
             dist/release/install.ps1 \
+            dist/release/releases.json \
+            dist/release/releases.tsv \
             --title "$GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag
 
   verify:
