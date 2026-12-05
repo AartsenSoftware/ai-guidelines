@@ -5,8 +5,9 @@ any popular coding agent.
 
 Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
 
-> **Status: pilot.** Version 0.2.1 covers the base rules for workflow and security, Python and
-> FastAPI. More languages, frameworks and agents follow; see the [project plan](docs/PLAN.md).
+> **Status: pilot.** Version 0.3.0 has six base files, nine languages (Python, TypeScript, Go, C#,
+> Rust, Java, Bash, HTML, CSS) and five frameworks (Django, FastAPI, React, Express, Spring Boot).
+> More frameworks and agents follow; see the [project plan](docs/PLAN.md).
 
 ## Install
 
