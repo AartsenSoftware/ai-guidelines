@@ -6,6 +6,13 @@ release only changes wording. While the version is 0.x, nothing is enforced.
 
 ## Unreleased
 
+Needs a patch release. Only the documentation changes.
+
+### Changed
+
+- The project plan marks Phase 3 as done. Codex loaded the right rule files from the router in
+  `AGENTS.md` on the pilot project, as Claude Code did before, and followed a project override.
+
 ## 0.2.1
 
 Each release is now tested with the documented install commands, and `install.sh` is faster,
