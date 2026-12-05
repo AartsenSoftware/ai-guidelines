@@ -15,6 +15,10 @@ No version bump: the rules do not change.
   centralized-rules covers (Django, FastAPI, React, Express, Spring Boot); a framework is added
   when a project needs it, from rules a human has written. The thin C#, Java and Rust files and
   the 90 upstream statements that did not fit the size budget are accepted as they are.
+- The project plan records the Phase 5 result for Claude Code: the `CLAUDE.md` import of
+  `AGENTS.md` stays its adapter. Native rules in `.claude/rules/` were load-tested and dropped,
+  because Claude already read the rule files the router names before editing, and the copies
+  loaded late or not at all.
 
 ## 0.4.0
 
