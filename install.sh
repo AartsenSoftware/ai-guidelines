@@ -86,9 +86,12 @@ unpack() { # $1 = archive; prints the payload directory
 
 verify() { # $1 = archive, $2 = checksum file
   local expected actual
-  read -r expected _ < "$2" || true
-  read -r actual _ <<< "$(sha256 "$1")" || true
+  expected="$(cut -d' ' -f1 < "$2")"
+  actual="$(sha256 "$1")"
+  # sha256sum puts a backslash in front of the checksum when the file name has one.
+  actual="${actual%% *}"
   actual="${actual#\\}"
+  [ -n "$actual" ] || die "could not compute the checksum of $1"
   if [ "$expected" != "$actual" ]; then
     die "checksum mismatch for $1: expected $expected, got $actual"
   fi
@@ -489,14 +492,6 @@ write_block() { # $1 = file, $2 = file holding the block, $3 = text for a new fi
   cat "$WORK/merged" > "$file"
 }
 
-imports_agents_md() { # does CLAUDE.md have a line "@AGENTS.md"? A CR anywhere is ignored.
-  local line
-  while IFS= read -r line || [ -n "$line" ]; do
-    if [ "${line//$CR/}" = "@AGENTS.md" ]; then return 0; fi
-  done < CLAUDE.md
-  return 1
-}
-
 write_agent_files() {
   local agent
   render_block > "$WORK/block"
@@ -511,7 +506,7 @@ Project-specific instructions go outside the managed block below."
         # CLAUDE.md, and an import between comment lines is not documented to work.
         if [ ! -f CLAUDE.md ]; then
           printf '@AGENTS.md\n' > CLAUDE.md
-        elif ! imports_agents_md; then
+        elif ! tr -d '\r' < CLAUDE.md | grep -qxF -- "@AGENTS.md"; then
           if has_crlf CLAUDE.md; then
             printf '\r\n@AGENTS.md\r\n' >> CLAUDE.md
           else
@@ -527,8 +522,8 @@ write_lock() {
   local -a files=()
   read_version
   IFS= read -r commit < "$SRC/COMMIT" || true
-  while IFS= read -r file; do files[${#files[@]}]="$file"; done < <(
-    find "$TARGET/rules" "$TARGET/release" "$TARGET"/ai-guidelines.* -type f | LC_ALL=C sort)
+  find "$TARGET/rules" "$TARGET/release" "$TARGET"/ai-guidelines.* -type f | LC_ALL=C sort > "$WORK/lock.files"
+  while IFS= read -r file; do files[${#files[@]}]="$file"; done < "$WORK/lock.files"
   {
     printf '{\n  "version": "%s",\n  "commit": "%s",\n  "files": {' "$VERSION_TEXT" "$commit"
     # sha256sum prints one line for each file, in the order the files were given.
