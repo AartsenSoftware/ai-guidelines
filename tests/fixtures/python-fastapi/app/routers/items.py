@@ -4,10 +4,11 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from app.auth import require_api_key
 from app.models import ItemIn, ItemOut
 from app.store import ItemStore, get_store
 
-router = APIRouter(prefix="/items", tags=["items"])
+router = APIRouter(prefix="/items", tags=["items"], dependencies=[Depends(require_api_key)])
 
 Store = Annotated[ItemStore, Depends(get_store)]
 

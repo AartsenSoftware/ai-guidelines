@@ -7,6 +7,33 @@ warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
+Bump: major (a `must` rule tightened and one added). While the version is 0.x this is the next
+minor.
+
+### Changed
+
+- BASE-SEC-024 applies to each entry point instead of to the project as a whole: every entry
+  point reachable over a network requires authentication, MVPs included, unless it must be
+  public. The reference file gives examples of both. In the Codex test of 0.3.0 the rule was
+  loaded, but an agent added an endpoint without authentication and did not mention it.
+- BASE-SEC-025 says what basic authorization means: decide which users may use each
+  authenticated entry point and refuse everyone else.
+
+### Added
+
+- BASE-SEC-103 (must): before an agent adds or changes an entry point that BASE-SEC-024
+  requires to be authenticated, in a project without authentication, it asks which
+  authentication to add and makes the change only after a mechanism is agreed or the project
+  overrides BASE-SEC-024. An agent does not choose a mechanism itself, because that changes the
+  API for its existing clients.
+
+### Tests
+
+- The sample project in `tests/fixtures/python-fastapi` requires an API key on every item
+  endpoint (header `X-API-Key`, compared with the value of `PILOT_API_KEY`), so that agents can
+  add endpoints to it under BASE-SEC-024 and BASE-SEC-103. This does not change the release and
+  needs no version bump.
+
 ## 0.3.0
 
 Every rule is replaced by rules converted from centralized-rules, and the rule IDs start again at
