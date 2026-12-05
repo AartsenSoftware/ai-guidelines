@@ -20,6 +20,20 @@ No version bump: the rules do not change.
   because Claude already read the rule files the router names before editing, and the copies
   loaded late or not at all.
 
+### Added
+
+- `aig load-test`: lets Codex and Claude Code do the tasks in `tests/load/cases.toml` in the
+  sample project with a release built from the working tree, and checks which rule files they read
+  before their first edit, which files they changed and whether the project's tests pass. It runs
+  the real agents in a sandbox on Linux, so it is not part of the pull request checks; see
+  CONTRIBUTING.md.
+
+### Tests
+
+- The tests no longer name rules or quote their text: they take the rules they need from
+  `rules/`, so rules can be added, changed and removed by hand without changing a test. The load
+  test's checks name rule files, and its override case finds its rule by the text it contains.
+
 ## 0.4.0
 
 Authentication is required on each entry point reachable over a network, except one that must
