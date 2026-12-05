@@ -77,10 +77,11 @@ jobs:
           if [ "$version" != latest ]; then grep -q "\"version\": \"$version\"" .ai-guidelines/lock.json; fi
           "$bash" .ai-guidelines/ai-guidelines.sh apply
 
-      - name: Install with PowerShell
-        if: matrix.shell != 'bash'
-        shell: ${{ matrix.shell }}
-        run: |
+      # `shell` cannot come from the matrix, so each PowerShell has its own step with the same script.
+      - name: Install with PowerShell 7
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: &install-with-powershell |
           $version = $env:VERSION -replace '^v', ''
           if ($version -eq 'latest') {
             $base = "$env:RELEASES/latest/download"
@@ -119,3 +120,8 @@ jobs:
           # The installed script, started as a file.
           & .ai-guidelines/ai-guidelines.ps1 apply
           if ($LASTEXITCODE -ne 0) { throw "apply ended with exit code $LASTEXITCODE" }
+
+      - name: Install with Windows PowerShell
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: *install-with-powershell
