@@ -5,7 +5,7 @@ any popular coding agent.
 
 Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
 
-> **Status: pilot.** Version 0.2.0 covers the base rules for workflow and security, Python and
+> **Status: pilot.** Version 0.2.1 covers the base rules for workflow and security, Python and
 > FastAPI. More languages, frameworks and agents follow; see the [project plan](docs/PLAN.md).
 
 ## Install
