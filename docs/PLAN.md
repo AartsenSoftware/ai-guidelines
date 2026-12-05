@@ -141,7 +141,7 @@ project/
 │   ├── .gitattributes           # keeps line endings, and so the file hashes, the same everywhere
 │   ├── release/                 # version and lookup tables the commands need
 │   └── rules/                   # vendored copy of the selected rules
-└── .cursor/rules/, .github/instructions/, .claude/rules/   # optional native adapters
+└── .cursor/rules/, .github/instructions/   # optional native adapters
 ```
 
 The managed block sits between markers, so an update never touches the project's own
@@ -173,17 +173,34 @@ A framework is added when a project needs it, from rules a human has written.
 - **Commands.** `install`, `update` and `check`. `update` always downloads the installer of the
   release it is moving to, so an old installation can jump any distance.
 
-### 4.1 Agents in the first release
+### 4.1 Agents
 
 | Agent | Entry point | Scoped loading |
 |---|---|---|
 | Everything that reads `AGENTS.md` (Codex, Cursor, Copilot, Gemini CLI, Windsurf, Zed, …) | `AGENTS.md` | Via the router table |
-| Claude Code | `CLAUDE.md` with the import line `@AGENTS.md` | `.claude/rules/` with path scoping |
-| Cursor | `.cursor/rules/*.mdc` | `globs` |
-| GitHub Copilot | `.github/instructions/*.instructions.md` | `applyTo` |
+| Claude Code | `CLAUDE.md` with the import line `@AGENTS.md` | Via the router table; no native rules (see below) |
+| Cursor (planned) | `.cursor/rules/*.mdc` | `globs` for language and framework files; `description` (the load-when) for base files |
+| GitHub Copilot (planned) | `.github/instructions/*.instructions.md` | `applyTo` for language and framework files; base files through the router where Copilot reads `AGENTS.md` |
 
 Native adapters for Windsurf and Cline follow in a later release. Each format is verified against
-current vendor documentation before its adapter is built.
+current vendor documentation before its adapter is built. Checked in December 2026:
+
+- Claude Code reads only `paths` from a rule in `.claude/rules/` and loads the rule when Claude
+  reads or edits a matching file with its own tools, or prints a single matching file in the
+  shell; a rule without `paths` loads at every start. It does not follow an `@` import inside a
+  rule.
+- Cursor ignores a plain `.md` file in `.cursor/rules/`; a rule with only a `description` is
+  loaded when the agent decides it applies.
+- Copilot reads `AGENTS.md` in the cloud agent, code review, the CLI and VS Code, but not in the
+  chat of Visual Studio, JetBrains or Xcode.
+
+**Claude Code gets no native rules.** Copies of the language and framework files in
+`.claude/rules/` with `paths` were built and load-tested on the pilot project, and dropped. Claude
+read the files the router names before it changed anything, with or without the copies. The
+copies arrived only after Claude had started editing the application code, by which time it had
+already read the same rules, or not at all when Claude edited files through a script, and on a README-only task they loaded although they
+were not needed. The load tests of the Cursor and Copilot adapters check for the same double
+loading.
 
 ### 4.2 Projects outside GitHub
 
@@ -302,7 +319,7 @@ A site for people: what the guidelines are, how to adopt them and how to change 
 | 2 – Locked rules and documentation site | `locked` marker in the rule format, linter and style guide; rule index generator; site skeleton with the Home, Concepts, Contribute and Project sections; generated rule reference; site build check and deployment | The linter rejects a locked `should` rule, and the site builds in strict mode in CI | Done |
 | 3 – Vertical slice | Router, two base files, one language, one framework, `AGENTS.md` adapter, installer MVP that applies overrides, release 0.1.0 | One pilot project is installed, two agents demonstrably load the right files, an override appears in the router, and an override of a locked rule is refused | Done |
 | 4 – Content | Remaining base files, all languages, the framework starter set, tier 2 reference material | The coverage matrix has no unexplained gaps and the duplicate check is clean | Done: 6 base files, 9 languages and the five-framework starter set, with rules converted from centralized-rules and the owner decisions in section 9. Accepted as they are: the C#, Java and Rust files are thin because upstream says little about them, and 90 upstream statements did not fit the size budget of their files |
-| 5 – Agent adapters | Native formats for Claude Code, Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | |
+| 5 – Agent adapters | The `CLAUDE.md` import of `AGENTS.md` for Claude Code; native formats for Cursor and GitHub Copilot | Each adapter passes a load test on a fixture project | In progress: Claude Code is done. In the control run of its load test, with the `CLAUDE.md` import and no native rules, Claude read the Python and FastAPI rules before editing; native rules for it failed their test and were dropped (section 4.1). Cursor and GitHub Copilot follow when access for their load tests is arranged; each gets a release of its own |
 | 6 – Versioning | `releases.json`, release workflow, `check` and `update`, override validation in `check`, grace period, reusable workflow, weekly update pull request, pre-push hook | A pilot project moves through warn → grace → error → update | |
 | 7 – Hardening | Load tests per agent, supply-chain controls, review of the repository for internal information | See the security section; no open findings | |
 | 8 – Launch | Release 1.0.0, review-agent checklist generated from the rules, rollout in waves | All target projects are on 1.x | |
@@ -340,7 +357,7 @@ repository a prompt-injection target.
 | Vendored rules | Only detected languages and frameworks |
 | Tooling in this repository | Python, run only in this repository's CI |
 | Private overlay for internal rules | Not needed |
-| Agents in the first release | `AGENTS.md`, Claude Code, Cursor, GitHub Copilot |
+| Agents | `AGENTS.md`, and Claude Code through a `CLAUDE.md` that imports it; native adapters for Cursor and GitHub Copilot are planned, each in a release of its own |
 | Versioning | Semantic versions with major = mandatory; scheduled majors |
 | Staleness | Always warn when behind; error when behind on major after the grace period |
 | Pilot versions | 0.x only warns |
