@@ -42,8 +42,10 @@ load-when: Handling secrets, authentication, external input, dependencies, confi
 
 ## Authentication and authorization
 
-- **BASE-SEC-024** (must): Implement basic authentication in every project, MVPs included.
-- **BASE-SEC-025** (must): Implement basic authorization in every project, MVPs included.
+- **BASE-SEC-024** (must): Require authentication on every entry point that is reachable over a network, MVPs included; only an entry point that must be public may go without.
+  [Example](../reference/base/security-operations.md#base-sec-024)
+- **BASE-SEC-025** (must): Implement basic authorization in every project, MVPs included: decide which users may use each authenticated entry point, and refuse everyone else.
+- **BASE-SEC-103** (must): Before you add or change an entry point that BASE-SEC-024 requires to be authenticated, in a project that has no authentication yet, ask which authentication to add and make the change only after a mechanism is agreed or the project overrides BASE-SEC-024.
 - **BASE-SEC-026** (must): Use established libraries for authentication and cryptography; never roll your own crypto.
 - **BASE-SEC-027** (should): Hash passwords with bcrypt, Argon2 or scrypt.
 - **BASE-SEC-028** (must): Never store plaintext passwords.

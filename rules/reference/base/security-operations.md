@@ -86,6 +86,12 @@ jobs:
           role-to-assume: ${{ secrets.PROD_AWS_ROLE }}
 ```
 
+## BASE-SEC-024
+
+Entry points reachable over a network include API endpoints, web pages, webhooks and message
+handlers. An entry point that must be public is one that cannot work behind authentication, such
+as a login endpoint or a health check that a load balancer calls.
+
 ## BASE-SEC-033
 
 A CI/CD role that may only read and write one deployment bucket:
