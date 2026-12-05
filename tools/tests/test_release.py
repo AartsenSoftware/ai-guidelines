@@ -294,6 +294,19 @@ def test_install_from_archive_verifies_the_checksum(sh: Shell, project: Path, re
     assert done.returncode == 1 and "checksum mismatch" in done.stderr
 
 
+def test_archive_path_with_a_backslash(project: Path, release: Path, tmp_path: Path) -> None:
+    # sha256sum puts a backslash in front of the checksum of such a file. In Git Bash on Windows,
+    # a user may well type the path as C:\...
+    bash = available("bash")
+    name = "ai-guidelines.tar.gz" if os.name == "nt" else "back\\slash.tar.gz"
+    shutil.copy(release / "ai-guidelines.tar.gz", tmp_path / name)
+    shutil.copy(release / "ai-guidelines.tar.gz.sha256", tmp_path / f"{name}.sha256")
+    archive = str(tmp_path / name)
+    assert "\\" in archive
+    ok(bash.run(project, release / "install.sh", "--from", archive))
+    assert (project / ".ai-guidelines/lock.json").is_file()
+
+
 def test_install_in_a_project_without_python_installs_only_base(sh: Shell, tmp_path: Path, release: Path) -> None:
     put(tmp_path / "README.md", "# Empty\n")
     ok(sh.install(tmp_path, release))
