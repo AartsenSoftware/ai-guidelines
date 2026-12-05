@@ -2,7 +2,7 @@
 id: BASE-AI
 dimension: base
 title: AI development
-load-when: Working with an AI coding agent, or building LLM features or machine learning models
+load-when: Building, reviewing or operating LLM features or machine learning models, or being asked to review AI-generated code
 ---
 
 # AI development
