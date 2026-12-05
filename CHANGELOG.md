@@ -2,11 +2,17 @@
 
 Version numbers follow the scheme in the [project plan](docs/PLAN.md): a major release means
 every project must update, a minor release adds or changes content that can wait, and a patch
-release only changes wording. While the version is 0.x, nothing is enforced.
+release only changes wording. While the version is 0.x, falling behind on versions only gives a
+warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
-Needs a major release: every rule is replaced, and the rule IDs start again at 001.
+## 0.3.0
+
+Every rule is replaced by rules converted from centralized-rules, and the rule IDs start again at
+001. This would be a major release; while the version is 0.x it is the next minor, because the
+project plan keeps 1.0.0 for the launch. Check every override in `.ai-guidelines/config.yml`
+before you update.
 
 ### Changed
 
