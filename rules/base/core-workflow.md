@@ -45,8 +45,8 @@ load-when: Planning, committing, reviewing, merging, tagging or documenting any 
 - **BASE-FLOW-025** (should): Commit at least once per completed subtask, and preferably every 15-30 minutes of active development.
 - **BASE-FLOW-026** (should): Push right after each commit, and at least once per hour of active development.
 - **BASE-FLOW-027** (must): Never complete a task, move on to the next task or end a work session with uncommitted or unpushed changes.
-- **BASE-FLOW-028** (must): Commit and push directly to `main` (trunk-based); do not create a feature branch or open a pull request unless one is explicitly requested, the change needs isolation (long-running or risky work) or branch protection requires one.
-- **BASE-FLOW-029** (should): When a feature branch is needed, create it from `main` and name it `feature/<description>` or `fix/<description>`.
+- **BASE-FLOW-028** (must): Work on a feature branch and merge it into `main` through a pull request; never push directly to `main` (GitHub flow).
+- **BASE-FLOW-029** (should): Create each feature branch from `main` and name it `feature/<description>` or `fix/<description>`.
 - **BASE-FLOW-030** (should): Merge a feature branch within 1-3 days of creating it.
 - **BASE-FLOW-031** (should): Delete a feature branch after merging it.
 - **BASE-FLOW-032** (should): Make each commit atomic: one logical change whose parts are related.

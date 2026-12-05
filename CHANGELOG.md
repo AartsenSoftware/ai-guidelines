@@ -12,12 +12,17 @@ Needs a major release: every rule is replaced, and the rule IDs start again at 0
 
 - All rules are replaced by rules converted from
   [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT,
-  commit `e9890e5`): 1,121 rules in 6 base files, 9 language files (Python, TypeScript, Go, C#,
+  commit `e9890e5`): 1,122 rules in 6 base files, 9 language files (Python, TypeScript, Go, C#,
   Rust, Java, Bash, HTML, CSS) and 5 framework files (Django, FastAPI, React, Express, Spring
   Boot), with the upstream examples in `rules/reference/`. The level follows the upstream wording:
   a statement that says must, never, always, required, shall, do not or don't became a `must`
-  rule (164 rules), every other statement a `should` rule (957). Statements that did not fit the
+  rule (165 rules), every other statement a `should` rule (957). Statements that did not fit the
   size budget of a file were left out.
+- Two decisions of the owner differ from upstream. BASE-FLOW-028 prescribes GitHub flow
+  (a feature branch and a pull request; never push directly to `main`) instead of upstream's
+  trunk-based default. BASE-SEC-024 and BASE-SEC-025 require basic authentication and
+  authorization in every project, MVPs included, as upstream's maturity guide says; its security
+  table makes them optional for MVPs.
 - Rule IDs were numbered from 001 again. Every override in a project's `.ai-guidelines/config.yml`
   must be checked against the new rules: the same ID now names a different rule.
 - No rule is locked any more, so a project can override every rule, including the rules on

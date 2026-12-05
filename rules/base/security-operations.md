@@ -42,106 +42,107 @@ load-when: Handling secrets, authentication, external input, dependencies, confi
 
 ## Authentication and authorization
 
-- **BASE-SEC-024** (must): In pre-production and production, implement authentication.
-- **BASE-SEC-025** (must): Use established libraries for authentication and cryptography; never roll your own crypto.
-- **BASE-SEC-026** (should): Hash passwords with bcrypt, Argon2 or scrypt.
-- **BASE-SEC-027** (must): Never store plaintext passwords.
-- **BASE-SEC-028** (should): Lock an account after repeated failed login attempts.
-- **BASE-SEC-029** (should): Use secure session management.
-- **BASE-SEC-030** (should): Support multi-factor authentication.
-- **BASE-SEC-031** (must): In production, implement role-based access control (RBAC).
-- **BASE-SEC-032** (should): Grant every user, service, credential and CI/CD role only the minimum permissions it needs.
-  [Example](../reference/base/security-operations.md#base-sec-032)
-- **BASE-SEC-033** (should): Check permissions on every protected operation.
-- **BASE-SEC-034** (should): Deny access by default.
-- **BASE-SEC-035** (should): Validate authorization on the server side only.
-- **BASE-SEC-036** (must): Do not run services as root or administrator.
-- **BASE-SEC-037** (should): Review access regularly and revoke access that is no longer needed.
+- **BASE-SEC-024** (must): Implement basic authentication in every project, MVPs included.
+- **BASE-SEC-025** (must): Implement basic authorization in every project, MVPs included.
+- **BASE-SEC-026** (must): Use established libraries for authentication and cryptography; never roll your own crypto.
+- **BASE-SEC-027** (should): Hash passwords with bcrypt, Argon2 or scrypt.
+- **BASE-SEC-028** (must): Never store plaintext passwords.
+- **BASE-SEC-029** (should): Lock an account after repeated failed login attempts.
+- **BASE-SEC-030** (should): Use secure session management.
+- **BASE-SEC-031** (should): Support multi-factor authentication.
+- **BASE-SEC-032** (must): In production, implement role-based access control (RBAC).
+- **BASE-SEC-033** (should): Grant every user, service, credential and CI/CD role only the minimum permissions it needs.
+  [Example](../reference/base/security-operations.md#base-sec-033)
+- **BASE-SEC-034** (should): Check permissions on every protected operation.
+- **BASE-SEC-035** (should): Deny access by default.
+- **BASE-SEC-036** (should): Validate authorization on the server side only.
+- **BASE-SEC-037** (must): Do not run services as root or administrator.
+- **BASE-SEC-038** (should): Review access regularly and revoke access that is no longer needed.
 
 ## Data protection
 
-- **BASE-SEC-038** (should): Encrypt sensitive data, including secrets, at rest.
-  [Example](../reference/base/security-operations.md#base-sec-038)
-- **BASE-SEC-039** (must): Do not store sensitive data that is not needed.
-- **BASE-SEC-040** (must): Never expose sensitive data in responses.
-- **BASE-SEC-041** (must): In pre-production and production, use HTTPS/TLS for all network communication and no insecure protocols such as HTTP, FTP or Telnet.
-- **BASE-SEC-042** (should): Validate TLS certificates.
-- **BASE-SEC-043** (should): Implement proper key management for encryption keys.
-- **BASE-SEC-044** (should): Disable autocomplete on sensitive form fields.
-- **BASE-SEC-045** (must): In production, configure security headers such as CSP, HSTS and `X-Frame-Options`.
+- **BASE-SEC-039** (should): Encrypt sensitive data, including secrets, at rest.
+  [Example](../reference/base/security-operations.md#base-sec-039)
+- **BASE-SEC-040** (must): Do not store sensitive data that is not needed.
+- **BASE-SEC-041** (must): Never expose sensitive data in responses.
+- **BASE-SEC-042** (must): In pre-production and production, use HTTPS/TLS for all network communication and no insecure protocols such as HTTP, FTP or Telnet.
+- **BASE-SEC-043** (should): Validate TLS certificates.
+- **BASE-SEC-044** (should): Implement proper key management for encryption keys.
+- **BASE-SEC-045** (should): Disable autocomplete on sensitive form fields.
+- **BASE-SEC-046** (must): In production, configure security headers such as CSP, HSTS and `X-Frame-Options`.
 
 ## Logging and monitoring
 
-- **BASE-SEC-046** (must): Do not expose internal details in error messages; return a generic message to users.
-  [Example](../reference/base/security-operations.md#base-sec-046)
-- **BASE-SEC-047** (should): Log detailed errors on the server side.
-- **BASE-SEC-048** (should): Log security events, such as failed logins and access violations.
-- **BASE-SEC-049** (must): Do not log secrets or sensitive data.
-- **BASE-SEC-050** (should): Use structured logging with correlation IDs.
-- **BASE-SEC-051** (should): Protect the integrity of logs.
-- **BASE-SEC-052** (should): Monitor production for suspicious activity and alert on it.
-- **BASE-SEC-053** (should): Review logs regularly.
+- **BASE-SEC-047** (must): Do not expose internal details in error messages; return a generic message to users.
+  [Example](../reference/base/security-operations.md#base-sec-047)
+- **BASE-SEC-048** (should): Log detailed errors on the server side.
+- **BASE-SEC-049** (should): Log security events, such as failed logins and access violations.
+- **BASE-SEC-050** (must): Do not log secrets or sensitive data.
+- **BASE-SEC-051** (should): Use structured logging with correlation IDs.
+- **BASE-SEC-052** (should): Protect the integrity of logs.
+- **BASE-SEC-053** (should): Monitor production for suspicious activity and alert on it.
+- **BASE-SEC-054** (should): Review logs regularly.
 
 ## Dependencies and scanning
 
-- **BASE-SEC-054** (must): Never rely on system-installed packages or tools; declare every dependency explicitly.
-- **BASE-SEC-055** (should): Declare dependencies with exact versions.
-- **BASE-SEC-056** (should): Use dependency lock files.
-- **BASE-SEC-057** (should): Isolate dependencies per project instead of installing packages globally.
-- **BASE-SEC-058** (must): Keep dependencies and other software up to date.
-- **BASE-SEC-059** (should): Use only trusted packages.
-- **BASE-SEC-060** (should): Remove unused dependencies.
-- **BASE-SEC-061** (should): Monitor security advisories for the dependencies you use.
-- **BASE-SEC-062** (should): Have a process for applying dependency updates and security patches.
-- **BASE-SEC-063** (must): In pre-production and production, scan dependencies for known vulnerabilities automatically.
-  [Example](../reference/base/security-operations.md#base-sec-063)
-- **BASE-SEC-064** (must): In production, run static application security testing (SAST).
+- **BASE-SEC-055** (must): Never rely on system-installed packages or tools; declare every dependency explicitly.
+- **BASE-SEC-056** (should): Declare dependencies with exact versions.
+- **BASE-SEC-057** (should): Use dependency lock files.
+- **BASE-SEC-058** (should): Isolate dependencies per project instead of installing packages globally.
+- **BASE-SEC-059** (must): Keep dependencies and other software up to date.
+- **BASE-SEC-060** (should): Use only trusted packages.
+- **BASE-SEC-061** (should): Remove unused dependencies.
+- **BASE-SEC-062** (should): Monitor security advisories for the dependencies you use.
+- **BASE-SEC-063** (should): Have a process for applying dependency updates and security patches.
+- **BASE-SEC-064** (must): In pre-production and production, scan dependencies for known vulnerabilities automatically.
   [Example](../reference/base/security-operations.md#base-sec-064)
-- **BASE-SEC-065** (must): In pre-production and production, run secret scanning, for example with `git-secrets`.
-- **BASE-SEC-066** (should): Scan container images for vulnerabilities in the CI pipeline.
-  [Example](../reference/base/security-operations.md#base-sec-066)
-- **BASE-SEC-067** (should): Consider penetration testing for critical production systems.
-- **BASE-SEC-068** (should): Include security tests in the test suite that cover authentication, authorization, input validation with malicious input, and error handling that leaks no information.
-- **BASE-SEC-069** (should): Include security in code reviews.
-- **BASE-SEC-070** (should): Fix known vulnerabilities before deploying.
+- **BASE-SEC-065** (must): In production, run static application security testing (SAST).
+  [Example](../reference/base/security-operations.md#base-sec-065)
+- **BASE-SEC-066** (must): In pre-production and production, run secret scanning, for example with `git-secrets`.
+- **BASE-SEC-067** (should): Scan container images for vulnerabilities in the CI pipeline.
+  [Example](../reference/base/security-operations.md#base-sec-067)
+- **BASE-SEC-068** (should): Consider penetration testing for critical production systems.
+- **BASE-SEC-069** (should): Include security tests in the test suite that cover authentication, authorization, input validation with malicious input, and error handling that leaks no information.
+- **BASE-SEC-070** (should): Include security in code reviews.
+- **BASE-SEC-071** (should): Fix known vulnerabilities before deploying.
 
 ## Configuration
 
-- **BASE-SEC-071** (must): Store configuration that varies between environments, such as credentials, connection strings, API keys, service URLs, feature flags, timeouts, limits and resource identifiers, in environment variables, never in code.
-- **BASE-SEC-072** (should): Externalize only values that vary between environments; keep internal constants, dependency declarations and route definitions in code.
-- **BASE-SEC-073** (should): Put complex nested structures, application defaults, feature definitions and business-logic settings in configuration files.
-- **BASE-SEC-074** (should): Layer configuration as defaults, then a file per environment, then environment variables, which override everything.
-  [Example](../reference/base/security-operations.md#base-sec-074)
-- **BASE-SEC-075** (should): Validate configuration at startup and exit with a clear error message when a value is missing or invalid.
+- **BASE-SEC-072** (must): Store configuration that varies between environments, such as credentials, connection strings, API keys, service URLs, feature flags, timeouts, limits and resource identifiers, in environment variables, never in code.
+- **BASE-SEC-073** (should): Externalize only values that vary between environments; keep internal constants, dependency declarations and route definitions in code.
+- **BASE-SEC-074** (should): Put complex nested structures, application defaults, feature definitions and business-logic settings in configuration files.
+- **BASE-SEC-075** (should): Layer configuration as defaults, then a file per environment, then environment variables, which override everything.
   [Example](../reference/base/security-operations.md#base-sec-075)
-- **BASE-SEC-076** (should): Load configuration into a typed settings object validated by a validation library.
+- **BASE-SEC-076** (should): Validate configuration at startup and exit with a clear error message when a value is missing or invalid.
   [Example](../reference/base/security-operations.md#base-sec-076)
-- **BASE-SEC-077** (should): Test that configuration loading accepts valid values and rejects missing and invalid ones.
+- **BASE-SEC-077** (should): Load configuration into a typed settings object validated by a validation library.
   [Example](../reference/base/security-operations.md#base-sec-077)
-- **BASE-SEC-078** (should): Document the purpose of every required environment variable.
-- **BASE-SEC-079** (should): Use feature flags, which environment variables can override, for gradual rollouts.
-- **BASE-SEC-080** (should): Default to secure configurations.
-- **BASE-SEC-081** (should): Disable features and services that are not needed.
-- **BASE-SEC-082** (must): Require explicit opt-in for insecure options.
-- **BASE-SEC-083** (should): Document the security implications of configuration options.
-- **BASE-SEC-084** (should): Remove default accounts and credentials.
-- **BASE-SEC-085** (should): Review the security configuration regularly.
-- **BASE-SEC-086** (should): Disable debug mode in staging and production.
-- **BASE-SEC-087** (should): Disable beta features in production.
-- **BASE-SEC-088** (should): Set the log level to `debug` in development, `info` in staging and `warning` in production.
+- **BASE-SEC-078** (should): Test that configuration loading accepts valid values and rejects missing and invalid ones.
+  [Example](../reference/base/security-operations.md#base-sec-078)
+- **BASE-SEC-079** (should): Document the purpose of every required environment variable.
+- **BASE-SEC-080** (should): Use feature flags, which environment variables can override, for gradual rollouts.
+- **BASE-SEC-081** (should): Default to secure configurations.
+- **BASE-SEC-082** (should): Disable features and services that are not needed.
+- **BASE-SEC-083** (must): Require explicit opt-in for insecure options.
+- **BASE-SEC-084** (should): Document the security implications of configuration options.
+- **BASE-SEC-085** (should): Remove default accounts and credentials.
+- **BASE-SEC-086** (should): Review the security configuration regularly.
+- **BASE-SEC-087** (should): Disable debug mode in staging and production.
+- **BASE-SEC-088** (should): Disable beta features in production.
+- **BASE-SEC-089** (should): Set the log level to `debug` in development, `info` in staging and `warning` in production.
 
 ## Operations
 
-- **BASE-SEC-089** (should): Keep the build, release and run stages strictly separate.
-- **BASE-SEC-090** (must): Never modify code in the release or run stage, for example by recompiling or editing files on production servers.
-- **BASE-SEC-091** (should): Give every release a unique version.
-- **BASE-SEC-092** (must): Write logs to stdout/stderr as an event stream; never write to or rotate log files from the application.
-- **BASE-SEC-093** (should): Use the same log format in every environment.
-- **BASE-SEC-094** (should): Run admin tasks, such as migrations and one-time scripts, as one-off processes in the same environment and release as the application.
-- **BASE-SEC-095** (should): Run admin work through one-off processes instead of over SSH on production servers or with manual SQL on the database.
-- **BASE-SEC-096** (should): Document the differences between environments.
-- **BASE-SEC-097** (should): Enable auto-scaling in staging and production.
-- **BASE-SEC-098** (should): Meet the compliance requirements that apply to the system before it goes to production.
-- **BASE-SEC-099** (should): Handle a discovered security issue in this order: assess its scope and impact, contain it, develop and test a fix, deploy the fix, and document it to prevent recurrence.
-- **BASE-SEC-100** (should): Inform affected users of a security issue when that is required.
-- **BASE-SEC-101** (should): Fix critical security issues (active exploitation or data breach) immediately, high-severity issues within days and medium-severity issues in the next release.
+- **BASE-SEC-090** (should): Keep the build, release and run stages strictly separate.
+- **BASE-SEC-091** (must): Never modify code in the release or run stage, for example by recompiling or editing files on production servers.
+- **BASE-SEC-092** (should): Give every release a unique version.
+- **BASE-SEC-093** (must): Write logs to stdout/stderr as an event stream; never write to or rotate log files from the application.
+- **BASE-SEC-094** (should): Use the same log format in every environment.
+- **BASE-SEC-095** (should): Run admin tasks, such as migrations and one-time scripts, as one-off processes in the same environment and release as the application.
+- **BASE-SEC-096** (should): Run admin work through one-off processes instead of over SSH on production servers or with manual SQL on the database.
+- **BASE-SEC-097** (should): Document the differences between environments.
+- **BASE-SEC-098** (should): Enable auto-scaling in staging and production.
+- **BASE-SEC-099** (should): Meet the compliance requirements that apply to the system before it goes to production.
+- **BASE-SEC-100** (should): Handle a discovered security issue in this order: assess its scope and impact, contain it, develop and test a fix, deploy the fix, and document it to prevent recurrence.
+- **BASE-SEC-101** (should): Inform affected users of a security issue when that is required.
+- **BASE-SEC-102** (should): Fix critical security issues (active exploitation or data breach) immediately, high-severity issues within days and medium-severity issues in the next release.

@@ -334,7 +334,7 @@ repository a prompt-injection target.
 | Copyright holder | Aartsen |
 | Licence | MIT for scripts, CC BY 4.0 for rule text |
 | Languages | Python, TypeScript, Go, C#, Rust, Java, Bash, HTML, CSS |
-| Rule source | Converted from [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT); the level follows the upstream wording (must, never, always, required, do not → `must`; otherwise `should`); no rule is locked |
+| Rule source | Converted from [centralized-rules](https://github.com/PaulDuvall/centralized-rules) by Paul Duvall (MIT); the level follows the upstream wording (must, never, always, required, do not → `must`; otherwise `should`); no rule is locked. Two owner decisions differ from upstream: GitHub flow instead of trunk-based development (BASE-FLOW-028), and authentication and authorization in every project, MVPs included (BASE-SEC-024, BASE-SEC-025) |
 | Rule IDs | Numbered from 001 again once, when the rules were replaced before 1.0 |
 | Installer | Adapters built at release time; `install.sh` and `install.ps1` with no runtime dependency |
 | Vendored rules | Only detected languages and frameworks |

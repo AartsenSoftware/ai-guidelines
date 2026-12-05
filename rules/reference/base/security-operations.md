@@ -86,7 +86,7 @@ jobs:
           role-to-assume: ${{ secrets.PROD_AWS_ROLE }}
 ```
 
-## BASE-SEC-032
+## BASE-SEC-033
 
 A CI/CD role that may only read and write one deployment bucket:
 
@@ -101,7 +101,7 @@ A CI/CD role that may only read and write one deployment bucket:
 }
 ```
 
-## BASE-SEC-038
+## BASE-SEC-039
 
 ```bash
 aws secretsmanager create-secret \
@@ -110,14 +110,14 @@ aws secretsmanager create-secret \
   --kms-key-id arn:aws:kms:us-east-1:123456789012:key/12345678
 ```
 
-## BASE-SEC-046
+## BASE-SEC-047
 
 ```text
 Bad:  "Database connection failed at server 10.0.0.5:5432 with user admin_user"
 Good: "Service temporarily unavailable"
 ```
 
-## BASE-SEC-063
+## BASE-SEC-064
 
 ```yaml
 - run: npm audit --audit-level=high
@@ -126,7 +126,7 @@ Good: "Service temporarily unavailable"
     SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
 ```
 
-## BASE-SEC-064
+## BASE-SEC-065
 
 ```yaml
 - uses: github/codeql-action/analyze@v2
@@ -135,7 +135,7 @@ Good: "Service temporarily unavailable"
     SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 ```
 
-## BASE-SEC-066
+## BASE-SEC-067
 
 ```yaml
 - run: docker build -t myapp:${{ github.sha }} .
@@ -146,7 +146,7 @@ Good: "Service temporarily unavailable"
     exit-code: '1'
 ```
 
-## BASE-SEC-074
+## BASE-SEC-075
 
 ```text
 config/
@@ -176,7 +176,7 @@ def load_config():
     return config
 ```
 
-## BASE-SEC-075
+## BASE-SEC-076
 
 ```python
 class Settings(BaseSettings):
@@ -197,7 +197,7 @@ except Exception as e:
     sys.exit(1)
 ```
 
-## BASE-SEC-076
+## BASE-SEC-077
 
 Validated on load, so a missing or invalid value stops the application at startup.
 
@@ -227,7 +227,7 @@ const configSchema = z.object({
 export const config = configSchema.parse(process.env);
 ```
 
-## BASE-SEC-077
+## BASE-SEC-078
 
 ```python
 def test_valid_config(monkeypatch):
