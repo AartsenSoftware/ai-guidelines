@@ -7,8 +7,8 @@ warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
-Bump: major (a `must` rule tightened and one added). While the version is 0.x this is the next
-minor.
+Bump: major (a `must` rule tightened and one added; the change to when the AI development rules
+load alone would be minor). While the version is 0.x this is the next minor.
 
 ### Changed
 
@@ -18,6 +18,10 @@ minor.
   loaded, but an agent added an endpoint without authentication and did not mention it.
 - BASE-SEC-025 says what basic authorization means: decide which users may use each
   authenticated entry point and refuse everyone else.
+- The AI development rules (`base/ai-development.md`) load only when a task builds, reviews or
+  operates LLM features or machine learning models, or when an agent is asked to review
+  AI-generated code. Before, the condition included "working with an AI coding agent", which
+  every coding agent matched, so the file was loaded on every task.
 
 ### Added
 
