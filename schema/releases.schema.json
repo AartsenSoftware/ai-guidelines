@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/AartsenSoftware/ai-guidelines/main/schema/releases.schema.json",
+  "title": "AI Guidelines release list",
+  "description": "releases.json in the repository root: every release, oldest first, and which releases every project must update to. See docs/PLAN.md, section 5.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["releases"],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "releases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["version", "date"],
+        "properties": {
+          "version": {
+            "description": "The version, as in VERSION and in a `## ` heading of CHANGELOG.md.",
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+          },
+          "date": {
+            "description": "The day the release was published, as YYYY-MM-DD. The grace period of a mandatory release counts from this day.",
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+          },
+          "mandatory": {
+            "description": "Present when every project must update to this release or a later one: each major release from 1.0.0 on, and the releases before 1.0.0 that would have been major.",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["reason"],
+            "properties": {
+              "grace-days": {
+                "description": "Days after the release date before `check` fails for a project that has not updated. 7 when left out; 0 for an urgent release.",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 365
+              },
+              "reason": {
+                "description": "One sentence that `check` shows to say why the update is required.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "pattern": "^[^\\t\\n\\r]*\\S[^\\t\\n\\r]*$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

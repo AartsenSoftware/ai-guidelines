@@ -1,0 +1,95 @@
+name: AI guidelines check
+
+# A reusable workflow for projects that have the guidelines installed. It runs the project's own
+# copy of `check` (.ai-guidelines/ai-guidelines.sh check) and fails as check does: when installed
+# files were changed, the configuration is invalid, the router was not applied, or a required
+# update is overdue. Warnings, such as a newer release, show as annotations and in the job summary.
+#
+# Call it from a workflow in the project, for pull requests and pushes:
+#
+#   jobs:
+#     ai-guidelines:
+#       uses: AartsenSoftware/ai-guidelines/.github/workflows/check.yml@v0.1.0
+#
+# with `working-directory` when the project is in a folder of the repository.
+#
+# More: https://aartsensoftware.github.io/ai-guidelines/ci/#github
+
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: The project's folder in the repository, where .ai-guidelines is
+        type: string
+        default: "."
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: AI guidelines check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check
+        working-directory: ${{ inputs.working-directory }}
+        run: |
+          set -uo pipefail
+          output="$RUNNER_TEMP/ai-guidelines-check.txt"
+          code=0
+          bash .ai-guidelines/ai-guidelines.sh check > "$output" 2>&1 || code=$?
+
+          # The output names files of the project; it must not be read as workflow commands.
+          stop="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+          echo "::stop-commands::$stop"
+          cat "$output"
+          echo "::$stop::"
+
+          escape() { # $1 = text; prints it as the data of a workflow command
+            local text="${1//%/%25}"
+            text="${text//$'\r'/%0D}"
+            printf '%s' "${text//$'\n'/%0A}"
+          }
+          annotate() { # $1 = level, $2 = text
+            printf '::%s title=AI guidelines::%s\n' "$1" "$(escape "$2")"
+          }
+          # The lines are check's messages (check_files and check_version in install.sh). Information
+          # gets no annotation and hints become notices; on a failure, every other line is a problem.
+          # Only whole messages match, so a file name with a line break cannot pass for one.
+          v='[0-9]+\.[0-9]+\.[0-9]+'
+          run='bash \.ai-guidelines/ai-guidelines\.sh'
+          ps='\.ai-guidelines/ai-guidelines\.ps1'
+          information="^(version $v is the latest release|version $v is newer than the latest release, $v)\$"
+          hint="^(update with: $run update \(PowerShell: $ps update\)"
+          # The version in this hint is whatever lock.json holds.
+          hint="$hint|put project-specific changes in \.ai-guidelines/config\.yml, and restore the installed files with: $run update( --version .+)? \(PowerShell: $ps update( --version .+)?\))\$"
+          while IFS= read -r line || [ -n "$line" ]; do
+            line="${line#ai-guidelines: }"
+            if [ "$line" = "check passed" ] || [[ "$line" =~ $information ]]; then
+              continue
+            elif [[ "$line" =~ $hint ]]; then
+              annotate notice "$line"
+            elif [[ "$line" == warning:* ]]; then
+              annotate warning "${line#warning: }"
+            elif [[ "$line" == error:* ]]; then
+              annotate error "${line#error: }"
+            elif [ "$code" -ne 0 ]; then
+              annotate error "$line"
+            fi
+          done < "$output"
+
+          fence='````'
+          {
+            echo "### AI guidelines check"
+            echo
+            if [ "$code" -eq 0 ]; then echo "Passed."; else echo "Failed with exit code $code."; fi
+            echo
+            echo "$fence"
+            cat "$output"
+            echo "$fence"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"

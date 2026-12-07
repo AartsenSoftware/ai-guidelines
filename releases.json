@@ -1,0 +1,6 @@
+{
+  "$schema": "./schema/releases.schema.json",
+  "releases": [
+    { "version": "0.1.0", "date": "2026-12-07" }
+  ]
+}

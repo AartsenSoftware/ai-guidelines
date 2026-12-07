@@ -1,0 +1,109 @@
+name: Lint
+
+# A pull request runs everything on Ubuntu and on Windows, also when it changes only the
+# documentation: main requires both jobs, and a workflow that does not run never reports them. A
+# push to main has been through such a pull request already, so it runs on Ubuntu only, as a quick
+# check of the merge result, and not for changes to the documentation alone. Run the workflow by
+# hand to get the Windows job on main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "LICENSE"
+      - "zensical.toml"
+      - ".github/workflows/docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer commit on a pull request cancels the run of the older one. Other runs never wait for or
+# cancel each other.
+concurrency:
+  group: lint-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules and tooling (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest", "windows-latest"]') }}
+    env:
+      # The installers the tests must run on this runner, and may not skip.
+      AIG_REQUIRE_SHELLS: ${{ matrix.os == 'windows-latest' && 'bash,pwsh,powershell' || 'bash,pwsh' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: tools/pyproject.toml
+      - name: Install tooling
+        run: python -m pip install -e "tools[dev]"
+      - name: Check the Bash installer
+        if: runner.os == 'Linux'
+        run: shellcheck install.sh
+      # The result does not depend on the runner, so one is enough.
+      - name: Check the PowerShell installer
+        if: runner.os == 'Linux'
+        shell: pwsh
+        run: |
+          $findings = @(Invoke-ScriptAnalyzer -Path install.ps1 -Severity Warning, Error)
+          foreach ($finding in $findings) {
+            Write-Output "::error file=install.ps1,line=$($finding.Line)::$($finding.RuleName): $($finding.Message)"
+          }
+          if ($findings.Count -gt 0) { exit 1 }
+      - name: Test the tooling and the installers
+        working-directory: tools
+        run: python -m pytest -ra --durations=20
+      - name: Lint the rules
+        if: ${{ !cancelled() }}
+        run: aig lint --format github
+      # The tests install from a directory on disk. The next step downloads a published release,
+      # which exercises TLS, the checksum and tar in each PowerShell of this runner, once 0.1.0 is
+      # published.
+      - name: Look for the published release
+        id: published
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A draft has no release by tag; only a published release answers 200.
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/releases/tags/v0.1.0")" || status=error
+          case "$status" in
+            200) echo "found=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "::notice title=Published release::v0.1.0 is not published yet, so no published release was installed" ;;
+            *) echo "::error title=Published release::looking up v0.1.0 gave $status"; exit 1 ;;
+          esac
+      - name: Install a published release with PowerShell
+        if: ${{ !cancelled() && steps.published.outputs.found == 'true' }}
+        shell: pwsh
+        run: |
+          $base = 'https://github.com/AartsenSoftware/ai-guidelines/releases/download/v0.1.0'
+          $shells = @('pwsh')
+          if ($IsWindows) { $shells += 'powershell' }
+          foreach ($shell in $shells) {
+            $project = Join-Path $env:RUNNER_TEMP "published-$shell"
+            Copy-Item -Recurse tests/fixtures/python-fastapi $project
+            Push-Location $project
+            & $shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $env:GITHUB_WORKSPACE 'install.ps1') --version 0.1.0 --agents claude
+            if ($LASTEXITCODE -ne 0) { throw "${shell}: the installer ended with exit code $LASTEXITCODE" }
+            foreach ($file in 'AGENTS.md', 'CLAUDE.md', '.ai-guidelines/lock.json', '.ai-guidelines/rules/frameworks/python/fastapi.md') {
+              if (-not (Test-Path $file)) { throw "${shell}: $file was not written" }
+            }
+            Pop-Location
+            # The documentation tells users to pipe the installer into iex, which needs text.
+            $kind = & $shell -NoProfile -Command "(Invoke-RestMethod '$base/install.sh').GetType().FullName"
+            if ($kind -ne 'System.String') { throw "${shell}: Invoke-RestMethod returned $kind for a release asset, not text" }
+          }

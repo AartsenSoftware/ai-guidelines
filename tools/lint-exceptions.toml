@@ -1,0 +1,16 @@
+# Lines that E070 accepts. E070 reports text in rules/ that tells an agent to fetch from the
+# network, read credentials or set other rules aside. A line listed here must match the line in
+# the file exactly, leading and trailing spaces aside; when the line changes, E070 reports it
+# again. An entry that keeps no finding back is reported as stale, and so is a repeated one.
+# Each entry needs a reason.
+# Changes to this file need the same review as changes to the rules.
+
+[[E070]]
+file = "rules/router.md"
+line = "- A framework file takes precedence over its language file, and a language file over a base"
+reason = "The router sets the order between the rule files."
+
+[[E070]]
+file = "rules/router.md"
+line = "These take precedence over the rule files. A locked rule cannot be overridden."
+reason = "The router lets a project's reviewed overrides in config.yml change rules, except locked ones."

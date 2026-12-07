@@ -1,0 +1,12 @@
+# Proposes updates of the actions the workflows pin by commit, with the version in the comment.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: Update

@@ -1,0 +1,115 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 publishes that version: the release archive, its
+# checksum, the two installers and the release list (releases.json and releases.tsv)
+# become assets of a GitHub release. `check` in installed projects reads the release
+# list of the latest release.
+#
+# GitHub attests that this workflow built the archive, the installers and the release list from
+# the tagged commit; anyone can check that with `gh attestation verify` (SECURITY.md). The
+# repository makes releases immutable, so their assets cannot be replaced after publishing.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write # to sign the attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the tag
+        run: |
+          if [ "v$(cat VERSION)" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match VERSION ($(cat VERSION))"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::tag $GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install tooling
+        run: python -m pip install -e "tools[dev]"
+      - name: Check the installer
+        run: shellcheck install.sh
+      - name: Test
+        working-directory: tools
+        env:
+          AIG_REQUIRE_SHELLS: bash,pwsh
+        run: python -m pytest
+      - name: Build the release
+        run: aig release
+      - name: Attest where the release was built
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/release/ai-guidelines.tar.gz
+            dist/release/install.sh
+            dist/release/install.ps1
+            dist/release/releases.json
+            dist/release/releases.tsv
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(cat VERSION)"
+          awk -v v="$version" '$0 ~ "^## " v "($| )" { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > dist/notes.md
+          gh release create "$GITHUB_REF_NAME" \
+            dist/release/ai-guidelines.tar.gz \
+            dist/release/ai-guidelines.tar.gz.sha256 \
+            dist/release/install.sh \
+            dist/release/install.ps1 \
+            dist/release/releases.json \
+            dist/release/releases.tsv \
+            --title "$GITHUB_REF_NAME" --notes-file dist/notes.md --verify-tag
+
+  attestations:
+    name: Verify the attestations
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - name: Verify the release and its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          mkdir assets
+          gh release download "$TAG" --dir assets
+          # The release is immutable, and GitHub attests each of its assets.
+          gh release verify "$TAG"
+          for file in assets/*; do
+            gh release verify-asset "$TAG" "$file"
+          done
+          # This workflow built them from the tagged commit, on a GitHub-hosted runner.
+          for file in ai-guidelines.tar.gz install.sh install.ps1 releases.json releases.tsv; do
+            gh attestation verify "assets/$file" --repo "$GH_REPO" \
+              --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
+              --source-ref "refs/tags/$TAG" --deny-self-hosted-runners
+          done
+
+  verify:
+    name: Verify the published release
+    needs: release
+    uses: ./.github/workflows/published.yml
+    with:
+      version: ${{ github.ref_name }}

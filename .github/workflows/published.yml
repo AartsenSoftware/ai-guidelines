@@ -1,0 +1,154 @@
+name: Published release
+
+# Runs the install commands from the documentation against a published release, in every shell
+# the documentation names. The Release workflow calls it for the version it has just published.
+# It can also be started by hand, and it runs for a pull request that changes this file.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to install, such as 0.1.0, or latest
+        default: latest
+  workflow_call:
+    inputs:
+      version:
+        description: Version to install, such as 0.1.0, or latest
+        type: string
+        default: latest
+  pull_request:
+    paths: [.github/workflows/published.yml]
+
+permissions:
+  contents: read
+
+env:
+  RELEASES: https://github.com/AartsenSoftware/ai-guidelines/releases
+  VERSION: ${{ inputs.version || 'latest' }}
+
+jobs:
+  # Before the release is published, for example for a pull request that changes this file before
+  # the first release, the workflow says so and installs nothing.
+  published:
+    name: Find the published release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.find.outputs.found }}
+    steps:
+      - name: Find the published release
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${VERSION#v}"
+          if [ "$version" = latest ]; then path=releases/latest; else path="releases/tags/v$version"; fi
+          # A draft has no release by tag and is never the latest; only a published release answers 200.
+          status="$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/$path")" || status=error
+          case "$status" in
+            200) echo "found=true" >> "$GITHUB_OUTPUT" ;;
+            404) echo "::notice title=Published release::$VERSION is not published, so the install commands were not run" ;;
+            *) echo "::error title=Published release::looking up $VERSION gave $status"; exit 1 ;;
+          esac
+
+  install:
+    name: ${{ matrix.shell }} on ${{ matrix.os }}
+    needs: published
+    if: needs.published.outputs.found == 'true'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, shell: bash }
+          - { os: ubuntu-latest, shell: pwsh }
+          - { os: macos-latest, shell: bash } # /bin/bash there is Bash 3.2
+          - { os: macos-latest, shell: pwsh }
+          - { os: windows-latest, shell: bash } # Git Bash
+          - { os: windows-latest, shell: pwsh }
+          - { os: windows-latest, shell: powershell } # Windows PowerShell 5.1
+    steps:
+      # Only for the sample project that the guidelines are installed into.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install with Bash
+        if: matrix.shell == 'bash'
+        shell: bash
+        run: |
+          version="${VERSION#v}"
+          if [ "$version" = latest ]; then
+            base="$RELEASES/latest/download"
+            pin=""
+          else
+            base="$RELEASES/download/v$version"
+            pin="--version $version"
+          fi
+          # The Bash that macOS ships, not a newer one that the runner may have.
+          if [ "$RUNNER_OS" = macOS ]; then bash=/bin/bash; else bash=bash; fi
+          "$bash" --version | head -n 1
+
+          project="$RUNNER_TEMP/project"
+          cp -R tests/fixtures/python-fastapi "$project"
+          cd "$project"
+          # shellcheck disable=SC2086  # $pin is two words or none
+          curl -fsSL "$base/install.sh" | "$bash" -s -- --agents claude $pin
+
+          for file in AGENTS.md CLAUDE.md .ai-guidelines/lock.json .ai-guidelines/ai-guidelines.sh \
+            .ai-guidelines/rules/frameworks/python/fastapi.md; do
+            [ -f "$file" ] || { echo "::error::$file was not written"; exit 1; }
+          done
+          grep '"version"' .ai-guidelines/lock.json
+          if [ "$version" != latest ]; then grep -q "\"version\": \"$version\"" .ai-guidelines/lock.json; fi
+          "$bash" .ai-guidelines/ai-guidelines.sh apply
+
+      # `shell` cannot come from the matrix, so each PowerShell has its own step with the same script.
+      - name: Install with PowerShell 7
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: &install-with-powershell |
+          $version = $env:VERSION -replace '^v', ''
+          if ($version -eq 'latest') {
+            $base = "$env:RELEASES/latest/download"
+            $pin = @()
+          }
+          else {
+            $base = "$env:RELEASES/download/v$version"
+            $pin = @('--version', $version)
+          }
+          "PowerShell $($PSVersionTable.PSVersion)"
+          $fixture = Join-Path $env:GITHUB_WORKSPACE 'tests/fixtures/python-fastapi'
+
+          function Assert-Installed([string]$Expected, [string[]]$Files) {
+            foreach ($file in $Files + '.ai-guidelines/lock.json', '.ai-guidelines/rules/frameworks/python/fastapi.md') {
+              if (-not (Test-Path $file)) { throw "$file was not written" }
+            }
+            $installed = (Get-Content -Raw .ai-guidelines/lock.json | ConvertFrom-Json).version
+            "installed version $installed"
+            if ($Expected -ne 'latest' -and $installed -ne $Expected) { throw "expected version $Expected" }
+          }
+
+          # The one-liner of the documentation. It takes no options, so it installs the latest release.
+          $project = Join-Path $env:RUNNER_TEMP 'one-liner'
+          Copy-Item -Recurse $fixture $project
+          Set-Location $project
+          irm "$base/install.ps1" | iex
+          Assert-Installed 'latest' @('AGENTS.md')
+
+          # The form with options.
+          $project = Join-Path $env:RUNNER_TEMP 'with-options'
+          Copy-Item -Recurse $fixture $project
+          Set-Location $project
+          & ([scriptblock]::Create((irm "$base/install.ps1"))) --agents claude @pin
+          Assert-Installed $version @('AGENTS.md', 'CLAUDE.md')
+
+          # The installed script, started as a file.
+          & .ai-guidelines/ai-guidelines.ps1 apply
+          if ($LASTEXITCODE -ne 0) { throw "apply ended with exit code $LASTEXITCODE" }
+
+      - name: Install with Windows PowerShell
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: *install-with-powershell
