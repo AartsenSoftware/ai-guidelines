@@ -1,20 +1,20 @@
 ---
-id: TS-EXPRESS
+id: TS-VUE
 dimension: framework
-title: Express
+title: Vue
 extends: [TS]
-globs: ["**/*.ts", "**/*.js"]
+globs: ["**/*.vue"]
 detect:
   contains:
     - file: package.json
-      pattern: '"express"'
+      pattern: '"vue"'
 ---
 
-# Express
+# Vue
 
 <!-- Boilerplate: Aartsen is writing these rules from scratch. Until they are written, this file
 holds one placeholder rule. -->
 
 ## General
 
-- **TS-EXPRESS-001** (must): Follow the project's existing Express conventions.
+- **TS-VUE-001** (must): Follow the project's existing Vue conventions.

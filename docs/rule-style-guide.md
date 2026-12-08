@@ -123,11 +123,13 @@ that start with `(?` and a quantifier that follows another one (E006).
 
 | Language | ID | Language | ID |
 |---|---|---|---|
-| Python | `PY` | Java | `JAVA` |
-| TypeScript | `TS` | Bash | `SH` |
-| Go | `GO` | HTML | `HTML` |
+| Python | `PY` | PHP | `PHP` |
+| TypeScript | `TS` | HTML | `HTML` |
 | C# | `CS` | CSS | `CSS` |
 | Rust | `RS` | | |
+
+Removed files keep their IDs out of use: `GO` (Go), `JAVA` (Java), `SH` (Bash), `JAVA-SPRING`
+(Spring Boot) and `TS-EXPRESS` (Express). Their rule IDs, such as `GO-TOOL-001`, are never reused.
 
 A framework ID is `<LANG>-<NAME>`, for example `PY-DJANGO`. `<LANG>` must appear in `extends`, and
 `<NAME>` cannot be a section code from section 5.

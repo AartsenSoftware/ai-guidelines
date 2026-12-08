@@ -167,7 +167,7 @@ A framework is added when a project needs it, from rules a human has written.
   pinned release, verify the checksum, detect languages and frameworks, copy the selected rules,
   write the managed block and write `lock.json`.
 - **Detection.** The installer proposes languages and frameworks from project files
-  (`pyproject.toml`, `package.json` dependencies, `go.mod`, `*.csproj`, `Cargo.toml`,
+  (`pyproject.toml`, `package.json` dependencies, `*.csproj`, `Cargo.toml`,
   `composer.json`, …) and records the choice in `config.yml`. Only those rules are vendored.
   `check` warns when a language appears that has no rules installed.
 - **Commands.** `install`, `update` and `check`. `update` always downloads the installer of the
@@ -370,8 +370,8 @@ repository a prompt-injection target.
 | Repository | `AartsenSoftware/ai-guidelines`, public |
 | Copyright holder | Aartsen |
 | Licence | MIT for scripts, CC BY 4.0 for rule text |
-| Languages | Python, TypeScript, Go, C#, Rust, Java, Bash, HTML, CSS |
-| Frameworks | Django, FastAPI, React, Express, Spring Boot; more only when a project needs one, from rules a human has written |
+| Languages | Python, TypeScript, C#, Rust, PHP, HTML, CSS |
+| Frameworks | Django, FastAPI, React, Vue, Laravel; more only when a project needs one, from rules a human has written |
 | Rule source | Written from scratch for Aartsen by the maintainers. Until a file is written, it holds one placeholder rule: follow the project's existing conventions for its subject |
 | Rule IDs | Numbered from 001 in each file or section; never renumbered or reused |
 | Installer | Adapters built at release time; `install.sh` and `install.ps1` with no runtime dependency |

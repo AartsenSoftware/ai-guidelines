@@ -12,4 +12,4 @@ holds one placeholder rule. -->
 
 ## General
 
-- **BASE-SEC-001** (must): Follow the project's existing conventions for security and operations.
+- **BASE-SEC-001** (must, locked): Keep secrets out of source control.

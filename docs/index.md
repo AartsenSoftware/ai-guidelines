@@ -5,9 +5,9 @@ a neutral format, and work with any popular coding agent.
 
 !!! note "Status: pilot"
     The rules are being written from scratch for Aartsen. Until they are, the rule files in the
-    repository hold boilerplate: six base files, nine languages (Python, TypeScript, Go, C#,
-    Rust, Java, Bash, HTML, CSS) and five frameworks (Django, FastAPI, React, Express, Spring
-    Boot), each with one placeholder rule. The
+    repository hold boilerplate: six base files, seven languages (Python, TypeScript, C#,
+    Rust, PHP, HTML, CSS) and five frameworks (Django, FastAPI, React, Vue, Laravel), each
+    with one placeholder rule. The
     guidelines install and update with a Bash or a PowerShell script. It works with Codex, Claude Code and
     other agents that read `AGENTS.md`; the [project plan](PLAN.md) shows what comes when.
 

@@ -6,9 +6,9 @@ any popular coding agent.
 Documentation: <https://aartsensoftware.github.io/ai-guidelines/>
 
 > **Status: pilot.** The rules are being written from scratch for Aartsen. Until they are, the
-> rule files in this repository hold boilerplate: six base files, nine languages (Python,
-> TypeScript, Go, C#, Rust, Java, Bash, HTML, CSS) and five frameworks (Django, FastAPI, React,
-> Express, Spring Boot), each with one placeholder rule.
+> rule files in this repository hold boilerplate: six base files, seven languages (Python,
+> TypeScript, C#, Rust, PHP, HTML, CSS) and five frameworks (Django, FastAPI, React, Vue,
+> Laravel), each with one placeholder rule.
 > It works with Codex, Claude Code and other agents that read `AGENTS.md`; see the
 > [project plan](docs/PLAN.md).
 

@@ -7,7 +7,12 @@ warning; invalid overrides are refused from the first release on.
 
 ## Unreleased
 
-Version bump: major, for the new `must` rules.
+Version bump: major, for the new `must` rules, the newly locked BASE-SEC-001 and the removed
+rule files.
+
+Before updating, a project that lists `GO`, `JAVA` or `SH` under `languages`, or `JAVA-SPRING`
+or `TS-EXPRESS` under `frameworks`, in `.ai-guidelines/config.yml` must remove them there, and
+any override of their rules. Otherwise the update stops with an error.
 
 ### Rules
 
@@ -20,6 +25,20 @@ Version bump: major, for the new `must` rules.
     structural review findings by their code smell and the refactoring that removes it
     (BASE-FLOW-004); add tests that pin down current behaviour before refactoring untested code
     (BASE-ARCH-005).
+- Security and operations: `must, locked`: keep secrets out of source control (BASE-SEC-001),
+  in place of the placeholder rule. No project can override it.
+- New rule files. Like the other files, each holds one placeholder `must` rule until its rules
+  are written: follow the project's existing conventions for its subject. On their own these are
+  minor changes.
+  - Vue framework (`TS-VUE`, TS-VUE-001): detected through `"vue"` in `package.json`, loaded for
+    `**/*.vue`.
+  - PHP language (`PHP`, PHP-TOOL-001): detected through `composer.json` or any `*.php` file,
+    loaded for `**/*.php`.
+  - Laravel framework (`PHP-LARAVEL`, PHP-LARAVEL-001): detected through `"laravel/framework"` in
+    `composer.json`, loaded for `**/*.php`.
+- Removed rule files: the languages Go (`GO`), Java (`JAVA`) and Bash (`SH`), and the frameworks
+  Spring Boot (`JAVA-SPRING`) and Express (`TS-EXPRESS`), each with its placeholder rule. Their
+  IDs are not reused.
 - Router: quotes BASE-ARCH-002, so agents see it on every task, unless a project override waives
   or replaces it.
 - Reference files for core workflow and architecture and design.
