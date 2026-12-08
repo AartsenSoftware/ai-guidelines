@@ -26,12 +26,19 @@ Fix rounding of invoice totals
 Good, two commits:
 
 ```text
-Refactor: Move Function `apply_tax` into `TaxRule`; Rename `calc` to `calculate_total`
+Refactor: Move Function `apply_tax` into `TaxRule`; Rename Function `calc` to `calculate_total`
 ```
 
 ```text
 Round invoice totals half up
 ```
+
+`calc` is internal to the module. If it were part of a published interface, the rename would be a
+change in behaviour under BASE-ARCH-003. `Rename Function` is the catalog's alias for
+`Change Function Declaration`.
+
+The rule applies when the task creates commits. A task that only produces a patch or a pull
+request suggestion does not have to create commits for it.
 
 ## BASE-FLOW-003
 

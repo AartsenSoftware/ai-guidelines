@@ -12,15 +12,16 @@ Version bump: major, for the new `must` rules.
 ### Rules
 
 - Refactoring, after the catalog of Martin Fowler's *Refactoring*, 2nd edition:
-  - `must`: commit a refactoring separately from a change in behaviour (BASE-FLOW-002); refactor
-    only code the current task changes or depends on, and propose other refactorings to the user
-    (BASE-ARCH-002); treat a change to a published interface as a change in behaviour
+  - `must`: when creating commits, keep a refactoring and a change in behaviour apart
+    (BASE-FLOW-002); refactor only code the current task changes or depends on, and propose other
+    refactorings to the user (BASE-ARCH-002); treat a change to a published interface as a change in behaviour
     (BASE-ARCH-003); start a refactoring only from a passing test suite (BASE-ARCH-004).
   - `should`: name refactorings in commit messages by their catalog name (BASE-FLOW-003); name
     structural review findings by their code smell and the refactoring that removes it
     (BASE-FLOW-004); add tests that pin down current behaviour before refactoring untested code
     (BASE-ARCH-005).
-- Router: quotes BASE-ARCH-002, so agents see it on every task.
+- Router: quotes BASE-ARCH-002, so agents see it on every task, unless a project override waives
+  or replaces it.
 - Reference files for core workflow and architecture and design.
 
 ## 0.1.0

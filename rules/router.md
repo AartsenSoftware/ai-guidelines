@@ -5,7 +5,7 @@ This project follows the organisation's AI guidelines. The rules are in `.ai-gui
 **Before you start work, read every file below whose condition matches the task, and follow it.**
 Do not read files that do not match. Read a file again when the task changes.
 
-Whatever the task, follow this rule:
+Whatever the task, follow this rule, unless a project override below waives or replaces it:
 
 - {{BASE-ARCH-002}}
 
